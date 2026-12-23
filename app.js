@@ -471,7 +471,7 @@ class Component extends DCLogic {
   // Everything course-specific lives in two files the page loads: course.json (title, sections, formula sheet,
   // save-code course id) and questions.json (the question bank). A new course = new files; the page stays the same.
   // In this canvas they are uploads; on a plain website use 'course.json' and 'questions.json' next to the page.
-  get DATA() { return { course: 'data/course.json?v=05cb1304', bank: 'data/questions.json?v=05cb1304' }; }
+  get DATA() { return { course: 'data/course.json?v=473d9451', bank: 'data/questions.json?v=473d9451' }; }
   get TKEYS() { return ['num', 'mc', 'multi']; }
   defaultCourse() { return {"schema": 1, "id": 42, "title": "[Course name]", "sections": ["Section 1 — [Lecture topic]", "Section 2 — [Lecture topic]", "Section 3 — [Lecture topic]"], "demoProgress": true, "formulas": [{"id": "f1", "text": "[Formula entry 1]", "src": "SHEET P.2 · EQ 3.1"}, {"id": "f2", "text": "[Formula entry 2]", "src": "SHEET P.3 · TABLE A-2"}, {"id": "f3", "text": "[Formula entry 3]", "src": "SHEET P.4 · EQ 5.6"}, {"id": "fx", "text": "[Formula: X in terms of A]", "src": "SHEET P.1 · EQ 1.2"}, {"id": "app1", "text": "[Appendix value, units]", "src": "APPENDIX P.1 · TABLE B"}, {"id": "lec1", "text": "[Relation from lecture]", "src": "LECTURE 6", "offSheet": true}]}; }
   defaultBank() { return [{"id": "q1", "sec": 0, "type": "num", "q": "Given A = 2.0 s, find X.", "f": ["fx"], "ans": {"v": 1, "u": ["s"], "tol": 0.02, "partial": [2]}, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Step 1: pick the relation from the sheet]", "[Step 2: substitute the givens with units]", "[Step 3: solve and round to the right significant figures]"], "fin": "X = 1 s"}, {"id": "q2", "sec": 1, "type": "num", "q": "[Applied engineering situation]. Given A = 12.0 s and B = 3.0 s, find X. Give the value and unit.", "f": ["f1", "f2"], "ans": {"v": 1, "u": ["s"], "tol": 0.02, "partial": [2]}, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Step 1: pick the relation from the sheet]", "[Step 2: substitute the givens with units]", "[Step 3: solve and round to the right significant figures]"], "fin": "X = 1 s"}, {"id": "q3", "sec": 2, "type": "mc", "q": "[Applied situation]. Which statement about X is correct?", "f": ["f1"], "opts": ["[Option based on a common misconception]", "[The correct statement]", "[Option with a sign error]", "[Option with a unit slip]"], "key": 1, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Why B is right]", "[Why A, C and D are tempting but wrong]"], "fin": "Answer: B"}, {"id": "q4", "sec": 0, "type": "num", "q": "[Applied engineering situation: a component, its operating conditions and one assumption you must state]. Given A = 12.0 s, B = 3.0 s and C = 0.5 s, find X to two significant figures. Give the value and unit.", "f": ["f1", "app1"], "ans": {"v": 1, "u": ["s"], "tol": 0.02, "partial": [2]}, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Step 1: pick the relation from the sheet]", "[Step 2: substitute the givens with units]", "[Step 3: solve and round to the right significant figures]"], "fin": "X = 1.0 s"}, {"id": "q5", "sec": 1, "type": "multi", "q": "[Multi-part applied situation]. Given A = 12.0 s and B = 3.0 s:", "parts": [{"p": "Find X.", "v": 1, "u": ["s"]}, {"p": "Find Y, the time for the second stage.", "v": 2, "u": ["s"]}], "f": ["f1", "f3"], "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["(a) [Steps for X]", "(b) [Steps for Y, using X]"], "fin": "(a) X = 1 s · (b) Y = 2 s"}, {"id": "q7", "sec": 0, "type": "num", "q": "[Longer applied situation, two or three sentences of context: what the system is, what happens over time and which effects can be ignored]. [A second sentence adding a constraint or a change part-way through, e.g. a valve closes or a load is added]. Using A = 12.0 s, B = 3.0 s, C = 0.5 s and D = 4.0 s, find X. State any assumption you make, and give the value and unit.", "f": ["f1", "f3", "lec1"], "ans": {"v": 1, "u": ["s"], "tol": 0.02, "partial": [2]}, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Step 1: pick the relation from the sheet]", "[Step 2: substitute the givens with units]", "[Step 3: solve and round to the right significant figures]"], "fin": "X = 1 s"}, {"id": "q8", "sec": 1, "type": "num", "q": "Find X (s).", "f": ["f2"], "ans": {"v": 1, "u": ["s"], "tol": 0.02, "partial": [2]}, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Step 1: pick the relation from the sheet]", "[Step 2: substitute the givens with units]", "[Step 3: solve and round to the right significant figures]"], "fin": "X = 1 s"}]; }
@@ -875,9 +875,21 @@ class Component extends DCLogic {
   // the live copy is wiped two frames later, once the finished stroke is on the page, so ink never blinks
   liveEnd() { var self = this; this.cur = null; requestAnimationFrame(function () { requestAnimationFrame(function () { if (!self.cur) { self.liveD = 'M0 0'; self.liveDraw(); } }); }); }
   // Once a question is marked, the work you handed in is locked: the eraser, Clear and Undo only touch the blue ink.
+  // the eraser rubs out along its whole path, against the whole line, so quick strokes can't slip between two samples
+  near(a, b, st, r) {
+    var d = function (q, u, v) { var x = v[0] - u[0], y = v[1] - u[1], l = x * x + y * y, t = l ? Math.max(0, Math.min(1, ((q[0] - u[0]) * x + (q[1] - u[1]) * y) / l)) : 0; return Math.hypot(q[0] - u[0] - t * x, q[1] - u[1] - t * y); };
+    var side = function (u, v, q) { return (v[0] - u[0]) * (q[1] - u[1]) - (v[1] - u[1]) * (q[0] - u[0]); };
+    for (var i = 0; i < st.length; i++) {
+      var u = st[i], v = st[i + 1] || u;
+      if (d(a, u, v) < r || d(b, u, v) < r || d(u, a, b) < r || d(v, a, b) < r) return true;
+      if (side(a, b, u) * side(a, b, v) < 0 && side(u, v, a) * side(u, v, b) < 0) return true;   // they cross
+    }
+    return false;
+  }
   eraseAt(p) {
+    var self = this, from = this.erAt || p; this.erAt = p;
     var on = !!this.state.result, keep = this.state.strokes.filter(function (st) {
-      if (!st.some(function (q) { return Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12; })) return true;
+      if (!self.near(from, p, st, 12)) return true;
       return on && !st[0][2];
     });
     if (keep.length !== this.state.strokes.length) this.setState({ hist: this.state.hist.concat([this.state.strokes]).slice(-100), strokes: keep });
@@ -1035,7 +1047,7 @@ class Component extends DCLogic {
       down: function (e) {
         if (e.button === 2) return; self.padRect = e.currentTarget.getBoundingClientRect(); var p = self.pt(e);
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
-        if (self.state.tool === 'eraser' || (e.buttons & 32)) { self.erasing = true; self.eraseAt(p); return; }
+        if (self.state.tool === 'eraser' || (e.buttons & 32)) { self.erasing = true; self.erAt = null; self.eraseAt(p); return; }
         self.liveStart(e.currentTarget, p); if (!self.state.strokes.length) self.forceUpdate();   // first stroke: hide the "write here" hint
       },
       move: function (e) { if (self.cur) self.liveAdd(self.pt(e)); else if (self.erasing) self.eraseAt(self.pt(e)); },

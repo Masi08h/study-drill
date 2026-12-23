@@ -95,7 +95,7 @@ class Component extends DCLogic {
       if (this.state.finger === 'scroll') { this.pan = q; return; }   // one finger scrolls the page
     }
     var p = this.toPaper(q);
-    if (this.state.tool === 'eraser' || (e.buttons & 32)) { this.erasing = true; this.eraseAt(p); return; }
+    if (this.state.tool === 'eraser' || (e.buttons & 32)) { this.erasing = true; this.erAt = null; this.eraseAt(p); return; }
     if (this.state.tool !== 'pen') return;
     this.liveStart(e.currentTarget, p);
   }
@@ -150,9 +150,21 @@ class Component extends DCLogic {
   // the live copy is wiped two frames later, once the finished stroke is on the page, so ink never blinks
   liveEnd() { var self = this; this.cur = null; requestAnimationFrame(function () { requestAnimationFrame(function () { if (!self.cur) { self.liveD = 'M0 0'; self.liveDraw(); } }); }); }
   // Once a question is marked, the work you handed in is locked: the eraser, Clear and Undo only touch the blue ink.
+  // the eraser rubs out along its whole path, against the whole line, so quick strokes can't slip between two samples
+  near(a, b, st, r) {
+    var d = function (q, u, v) { var x = v[0] - u[0], y = v[1] - u[1], l = x * x + y * y, t = l ? Math.max(0, Math.min(1, ((q[0] - u[0]) * x + (q[1] - u[1]) * y) / l)) : 0; return Math.hypot(q[0] - u[0] - t * x, q[1] - u[1] - t * y); };
+    var side = function (u, v, q) { return (v[0] - u[0]) * (q[1] - u[1]) - (v[1] - u[1]) * (q[0] - u[0]); };
+    for (var i = 0; i < st.length; i++) {
+      var u = st[i], v = st[i + 1] || u;
+      if (d(a, u, v) < r || d(b, u, v) < r || d(u, a, b) < r || d(v, a, b) < r) return true;
+      if (side(a, b, u) * side(a, b, v) < 0 && side(u, v, a) * side(u, v, b) < 0) return true;   // they cross
+    }
+    return false;
+  }
   eraseAt(p) {
+    var self = this, from = this.erAt || p; this.erAt = p;
     var on = !!this.state.result, keep = this.state.strokes.filter(function (st) {
-      if (!st.some(function (q) { return Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12; })) return true;
+      if (!self.near(from, p, st, 12)) return true;
       return on && !st[0][2];
     });
     if (keep.length !== this.state.strokes.length) this.setState({ hist: this.state.hist.concat([this.state.strokes]).slice(-100), strokes: keep });
