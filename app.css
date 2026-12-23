@@ -79,7 +79,8 @@ body{margin:0;background:#000}
 .opt.right{border-color:rgb(74,222,128)!important;background:rgba(74,222,128,.16)!important}.opt.right .ml{background:rgba(74,222,128,.9);color:#000;border-color:transparent}.opt.wrong{border-color:rgb(248,113,113)!important;background:rgba(248,113,113,.16)!important}.b.opt:disabled{opacity:.55;cursor:default}.b.opt.right:disabled,.b.opt.wrong:disabled{opacity:1}
 /* multi-part */
 .ansmulti{display:flex;flex-direction:column;gap:18px}.part{display:flex;flex-direction:column;gap:10px}.ptl{font-size:calc(17px * min(var(--qs,1),1.5))}.ans2{display:flex;gap:10px;align-items:flex-end}.ans2 .lbl{gap:6px}
-.pmark{font-size:13px;padding-bottom:14px}.pmark.ok{color:#86efac}.pmark.no{color:#fca5a5}
+/* what the box colours say, for screen readers only */
+.pmark{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* after-marking panels */
 .ta{height:auto!important;min-height:96px;padding:12px 14px!important;resize:vertical;font-size:16px!important;line-height:1.5;width:100%;box-sizing:border-box}
 .f[readonly]{opacity:.8}
