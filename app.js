@@ -17,7 +17,7 @@ class Component extends DCLogic {
     this.onDocDown = function (ev) { var s = self.state; if ((s.nav || s.set || s.more || s.tools || s.pset) && !(ev.target.closest && ev.target.closest('.pop'))) self.setState({ nav: false, set: false, more: false, tools: false, pset: false }); };
     this.onKey = function (ev) {
       var s = self.state;
-      if (ev.key === 'Enter' && s.phase === 'study' && ev.target && ev.target.closest && (ev.target.closest('.ans') || ev.target.closest('.ans2') || (ev.target.closest('.answ') && (ev.ctrlKey || ev.metaKey)))) { ev.preventDefault(); self.checkOrNext(); return; }
+      if (ev.key === 'Enter' && s.phase === 'study' && ev.target && ev.target.closest && (ev.target.closest('.ans') || ev.target.closest('.ans2') || (ev.target.closest('.answ') && (ev.ctrlKey || ev.metaKey)))) { ev.preventDefault(); if (!ev.repeat && !self.nextBox(ev.target)) self.checkOrNext(); return; }
       if (ev.key === 'Tab' && self.openSheet) {                  // keep Tab inside the open sheet
         var sh = document.querySelector('.sheet.open');
         if (sh) {
@@ -518,6 +518,18 @@ class Component extends DCLogic {
   get Q() { return this.QI.q; }
   // card width in px. Auto fit: short questions get a compact card, long ones widen so text stays at about 3–5 lines
   cardPx(k) { if (k === 'a') { var n = this.Q.length; return Math.round(Math.min(960, Math.max(520, 360 + n * 2.6)) / 10) * 10; } return { n: 600, m: 760, w: 960 }[k] || 600; }
+  // Enter in an answer box: go to the next blank box, and only check once they are all filled.
+  // At the last box with something still blank (an answer may have no unit), ask first: Enter again checks anyway.
+  nextBox(el) {
+    var g = !this.state.result && el.closest('.ans, .ansmulti'); if (!g) return false;
+    var all = Array.prototype.slice.call(g.querySelectorAll('input')), blank = all.filter(function (x) { return !x.value.trim(); }), at = all.indexOf(el);
+    if (!blank.length) return false;
+    var to = blank.filter(function (x) { return all.indexOf(x) > at; })[0] || (el.value.trim() ? blank[0] : null);
+    if (to) { this.setState({ err: '' }); to.focus(); return true; }
+    var msg = (blank.length > 1 ? blank.length + ' boxes are' : 'This box is') + ' blank. Press Enter again to check anyway.';
+    if (this.state.err === msg) return false;
+    this.setState({ err: msg }); return true;
+  }
   // Check (or Next once marked). An empty value is a slip, not a wrong answer: ask for it and keep focus there.
   checkOrNext() {
     var s = this.state, Q = this.QI, self = this;
@@ -822,7 +834,7 @@ class Component extends DCLogic {
       unitW: 'width: calc(' + (Math.max(self.KEY.u.length, s.unit.length, 4) + 1) + 'ch + 30px)',
       setNum: function (e) { if (e.target.value !== self.state.num) self.setState({ num: e.target.value, err: '' }); },
       err: s.err || ' ', errStyle: s.err ? '' : 'display: none', numInvalid: s.err ? 'true' : 'false',
-      setUnit: function (e) { if (e.target.value !== self.state.unit) self.setState({ unit: e.target.value }); },
+      setUnit: function (e) { if (e.target.value !== self.state.unit) self.setState({ unit: e.target.value, err: '' }); },
       primaryLabel: s.result ? 'Next question' : 'Check',
       primary: function () { self.checkOrNext(); },
       // full screen for the whole page; the label follows the real state (Esc or the browser's own exit too)
@@ -858,8 +870,8 @@ class Component extends DCLogic {
       pickMc: function (e) { if (self.state.result) return; self.setState({ mc: e.currentTarget.getAttribute('data-k'), err: '' }); },
       partAText: ((self.QI.parts || [])[0] || {}).p || '', partBText: ((self.QI.parts || [])[1] || {}).p || '',
       numA: s.numA, unitA: s.unitA, numB: s.numB, unitB: s.unitB,
-      setNumA: function (e) { self.setState({ numA: e.target.value, err: '' }); }, setUnitA: function (e) { self.setState({ unitA: e.target.value }); },
-      setNumB: function (e) { self.setState({ numB: e.target.value, err: '' }); }, setUnitB: function (e) { self.setState({ unitB: e.target.value }); },
+      setNumA: function (e) { self.setState({ numA: e.target.value, err: '' }); }, setUnitA: function (e) { self.setState({ unitA: e.target.value, err: '' }); },
+      setNumB: function (e) { self.setState({ numB: e.target.value, err: '' }); }, setUnitB: function (e) { self.setState({ unitB: e.target.value, err: '' }); },
       numAW: 'width: calc(' + (Math.max(5, s.numA.length) + 1) + 'ch + 30px)', unitAW: 'width: calc(' + (Math.max(4, s.unitA.length) + 1) + 'ch + 30px)',
       numBW: 'width: calc(' + (Math.max(5, s.numB.length) + 1) + 'ch + 30px)', unitBW: 'width: calc(' + (Math.max(4, s.unitB.length) + 1) + 'ch + 30px)',
       markA: s.result ? (s.partA ? '✓' : '✕') : '', markB: s.result ? (s.partB ? '✓' : '✕') : '',
@@ -969,7 +981,7 @@ class Component extends DCLogic {
         if (!self.pool().length) { self.setState({ setupErr: 'No questions match that choice yet. Pick more sections or types.' }); return; }
         self.past = []; self.fwd = [];
         self.recentTypes = [];
-        self.setState({ qi: self.pickNext(), phase: 'study', nav: false, set: false, setup: false, prog: false, formulas: false, setupErr: '' }); self.go(true);
+        self.setState(Object.assign(self.reset(), { selfMarked: false, qi: self.pickNext(), phase: 'study', nav: false, set: false, setup: false, prog: false, formulas: false, setupErr: '' })); self.go(true);   // a new practice starts clean: nothing left over from the last question
       },
       openSetup: function () { self.setState({ setup: true, prog: false, nav: false, set: false, setupErr: '' }); },
       nudgeCls: (s.nudge ? 'on' : '') + (self.fwd && self.fwd.length && s.phase === 'study' ? ' low' : ''), nudgeHidden: s.nudge ? 'false' : 'true', nudgeTab: s.nudge ? '0' : '-1',
