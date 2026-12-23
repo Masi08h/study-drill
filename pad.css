@@ -29,6 +29,8 @@ body{margin:0;background:#000}
 .fold .live{position:absolute;top:8px;right:8px;width:5px;height:5px;border-radius:50%;background:#fafafa;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.fold .row{transition:none!important}}
 .fold.toR .row{left:calc(100% + 10px)}
+/* narrow screens: the tools open below the bar, clear of the Hint button */
+@media (max-width:520px){.fold.toR .row{left:-51px;top:calc(100% + 15px)}}
 .tip{position:relative}.tip::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 8px;border-radius:6px;background:rgba(14,14,16,.92);border:1px solid var(--edge);font:560 12px var(--ui);color:#fafafa;opacity:0;pointer-events:none;transition:opacity .15s ease .25s}.tip:hover::after,.tip:focus-visible::after{opacity:1}
 
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
