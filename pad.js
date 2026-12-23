@@ -480,8 +480,14 @@ class Component extends DCLogic {
       if (on) this.barEl = this.barBox([edit && ['del', 'Delete', 'Del'], edit && ['dup', 'Duplicate', M + 'D'], edit && ['cut', 'Cut', M + 'X'], ['copy', 'Copy', M + 'C'], this.clip && ['paste', 'Paste', M + 'V']].filter(Boolean), '', 'toolbar', 'Selection');
     }
     if (!on) return; var el = this.barEl, W = this.host.clientWidth, H = this.host.clientHeight, w = el.offsetWidth, h = el.offsetHeight, y = b[1] - 12 - h;
-    if (y < 4) y = Math.min(b[3] + 12, H - h - 4);
-    el.style.left = Math.round(Math.max(4, Math.min((b[0] + b[2] - w) / 2, W - w - 4))) + 'px'; el.style.top = Math.round(Math.max(4, y)) + 'px';
+    var x = Math.max(4, Math.min((b[0] + b[2] - w) / 2, W - w - 4)), over = this.host.closest('.card') ? 60 : 0;
+    if (y < 4 && b[3] + 12 + h <= H - 4) y = b[3] + 12;                             // above, or else below
+    else if (y < 4) {                                                              // a short pad: beside it, so it never hides what's selected
+      var mid = Math.max(4, Math.min((b[1] + b[3] - h) / 2, H - h - 4));
+      if (b[2] + 12 + w <= W - 4) { x = b[2] + 12; y = mid; } else if (b[0] - 12 - w >= 4) { x = b[0] - 12 - w; y = mid; }
+      else y = b[3] + 12 + h <= H + over ? b[3] + 12 : H - h - 4;
+    }
+    el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(Math.max(4, y)) + 'px';
   }
   menuOpen(q) {                                       // press and hold, or right-click
     this.menuShut(); var self = this, st = this.sel ? null : this.strokeAt(q); if (st) this.sel = this.wordOf(st);
