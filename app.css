@@ -83,7 +83,7 @@ body{margin:0;background:#000}
 /* after-marking panels */
 .ta{height:auto!important;min-height:96px;padding:12px 14px!important;resize:vertical;font-size:16px!important;line-height:1.5;width:100%;box-sizing:border-box}
 .f[readonly]{opacity:.8}
-/* marked: the answer boxes turn green, yellow or red (each part of a multi-part answer on its own) */
+/* marked: each answer box turns green, yellow or red on its own (boxCols) */
 .f.good{--m:74,222,128}.f.part{--m:251,191,36}.f.bad{--m:248,113,113}
 .f.good,.f.part,.f.bad,.hc .f.good,.hc .f.part,.hc .f.bad{opacity:1;border-color:rgb(var(--m));background:linear-gradient(rgba(var(--m),.2),rgba(var(--m),.2)),#000;box-shadow:0 0 0 1px rgba(var(--m),.45)}
 .f.good:focus-visible,.f.part:focus-visible,.f.bad:focus-visible{border-color:rgb(var(--m));box-shadow:0 0 0 1px rgba(var(--m),.45),0 0 0 4px rgba(255,255,255,.16)}
