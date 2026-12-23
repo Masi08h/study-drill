@@ -80,15 +80,15 @@ body{margin:0;background:#000}
 /* multi-part */
 .ansmulti{display:flex;flex-direction:column;gap:18px}.part{display:flex;flex-direction:column;gap:10px}.ptl{font-size:calc(17px * min(var(--qs,1),1.5))}.ans2{display:flex;gap:10px;align-items:flex-end}.ans2 .lbl{gap:6px}
 .pmark{font-size:13px;padding-bottom:14px}.pmark.ok{color:#86efac}.pmark.no{color:#fca5a5}
-/* written + after-marking panels */
-.answ{display:flex;flex-direction:column;gap:6px}.ta{height:auto!important;min-height:96px;padding:12px 14px!important;resize:vertical;font-size:16px!important;line-height:1.5;width:100%;box-sizing:border-box}
+/* after-marking panels */
+.ta{height:auto!important;min-height:96px;padding:12px 14px!important;resize:vertical;font-size:16px!important;line-height:1.5;width:100%;box-sizing:border-box}
 .f[readonly]{opacity:.8}.acts.done{flex-wrap:wrap}.b:not(.p):not(.t).on{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.32)}
-.after{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line)}.after.rub{flex:none!important;overflow:visible!important}.rubl{display:flex;flex-direction:column;gap:6px}.rubl .opt{min-height:44px!important;padding:6px 12px!important;font-size:15px}.rubl .ml{border-radius:7px!important;width:22px!important;height:22px!important}.after{min-height:64px;flex:0 1 auto;flex-shrink:1;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}.qcol{min-height:0}.navg{margin-left:auto;display:flex;align-items:center;gap:8px}
+.after{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line)}.after{min-height:64px;flex:0 1 auto;flex-shrink:1;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}.qcol{min-height:0}.navg{margin-left:auto;display:flex;align-items:center;gap:8px}
 .acts .b{white-space:nowrap}
 @media (max-width:600px){.acts.hasprev{flex-wrap:wrap}.acts.hasprev .navg{flex-basis:100%;margin-left:0;justify-content:space-between}.done .fb{flex-basis:100%}.done .navg{flex-basis:100%;margin-left:0}.done .navg .b.p{flex:1;justify-content:center}.navg .b.t.prevb{border-color:var(--line);min-height:44px}}.card:not(.beside) .qcol,.card .acts{flex-shrink:0}.card.beside .qcol{overflow-y:auto;scrollbar-width:none}
 
 .steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:calc(15.5px * min(var(--qs,1),1.5))}
-.rd,.opt .mt,.ptl,.steps,.ma,.ta{font-family:'Source Serif 4',Georgia,serif!important;font-optical-sizing:auto;font-weight:350!important}.dys .rd,.dys .opt .mt,.dys .ptl,.dys .steps,.dys .ma,.dys .ta{font-family:var(--ui)!important;font-weight:400!important}
+.rd,.opt .mt,.ptl,.steps,.ta{font-family:'Source Serif 4',Georgia,serif!important;font-optical-sizing:auto;font-weight:350!important}.dys .rd,.dys .opt .mt,.dys .ptl,.dys .steps,.dys .ta{font-family:var(--ui)!important;font-weight:400!important}
 .final{margin:0;font-family:'Geist Mono',monospace;font-size:14.5px}.anote{margin:0;font-size:13.5px;color:var(--mut)}.anote .em{color:#fafafa;font-weight:560}
 .gowrap{align-self:center;display:flex;flex-direction:column;align-items:center;gap:10px}.gowrap .b.t{color:var(--mut)}
 @media (max-width:600px){.gowrap .b.t{min-height:44px;padding:0 16px}}
@@ -98,7 +98,7 @@ body{margin:0;background:#000}
 .stage.light .qr{filter:invert(1) hue-rotate(180deg)}
 .codein{width:100%!important;letter-spacing:.08em;text-transform:uppercase}.codein[aria-invalid="true"]{border-color:rgba(248,113,113,.7)}
 .sheet .err{margin:-4px 0 0}.arow{display:flex;gap:8px;align-items:center}.amsg{margin:0;font-size:14px}
-.msg{display:flex;flex-direction:column;gap:6px}.mq{margin:0;padding-left:14px;border-left:1px solid rgba(255,255,255,.3);color:var(--mut);font-size:14.5px}.ma{margin:0;max-width:92%}.f[aria-invalid="true"]{border-color:rgba(248,113,113,.75)}
+.f[aria-invalid="true"]{border-color:rgba(248,113,113,.75)}
 /* writing area: faint four-point sparkles in a staggered grid (static tile) */
 .padarea{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><g fill='none' stroke='%23fff' stroke-opacity='.17' stroke-width='1.2' stroke-linejoin='round'><path transform='translate%2814 14%29' d='M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z'/><path transform='translate%2842 42%29' d='M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z'/></g></svg>") 0 0/56px 56px repeat;border-radius:0 0 13px 13px}
 .padbox{border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:150px;flex-shrink:1}

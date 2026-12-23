@@ -151,30 +151,6 @@
       "fin": "(a) X = 1 s · (b) Y = 2 s"
     },
     {
-      "id": "q6",
-      "sec": 2,
-      "type": "written",
-      "q": "[Applied situation]. Explain why X decreases when B increases. Use the relation from the sheet in your answer.",
-      "f": [
-        "f2"
-      ],
-      "rubric": [
-        "[Rubric point 1: names the relation]",
-        "[Rubric point 2: links B to X]",
-        "[Rubric point 3: states the direction of change]"
-      ],
-      "hints": [
-        "[Hint 1 — a nudge]",
-        "[Hint 2 — a bigger step, not the answer]"
-      ],
-      "sol": [
-        "[Rubric point 1: names the relation]",
-        "[Rubric point 2: links B to X]",
-        "[Rubric point 3: states the direction of change]"
-      ],
-      "fin": "3 rubric points"
-    },
-    {
       "id": "q7",
       "sec": 0,
       "type": "num",
