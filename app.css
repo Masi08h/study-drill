@@ -6,7 +6,7 @@ body{margin:0;background:#000}
 .coach.on{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .25s}.coach p{margin:0}.coach b{font-weight:600}
 .coach::before{content:"";position:absolute;top:-6px;right:28px;width:10px;height:10px;background:inherit;border-left:1px solid var(--edge);border-top:1px solid var(--edge);transform:rotate(45deg)}
 @media (max-width:600px){.coach{position:fixed;top:60px;right:12px;left:12px;width:auto}.coach::before{display:none}}   /* Atkinson only has 400/700: keep the dyslexia look as it was */html,body{overflow:hidden;height:100%}button{font:inherit}
-.stage{--line:rgba(255,255,255,.1);--mut:rgba(250,250,250,.55);--pad:clamp(20px,3.5vw,56px);position:relative;height:100vh;min-height:0;overflow:hidden;background:#000;color:#fafafa;font-family:var(--ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.stage{--line:rgba(255,255,255,.1);--mut:rgba(250,250,250,.55);--pad:clamp(20px,3.5vw,56px);position:relative;height:100vh;min-height:0;overflow:hidden;overflow:clip;background:#000;color:#fafafa;font-family:var(--ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
 .bgv{position:absolute;inset:0;transition:filter 1.1s ease;will-change:filter}.bgv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
 
 /* the clip on show sits on top; the one it replaced stays visible underneath for a moment, so a switch never shows a gap */
