@@ -151,18 +151,15 @@ class Component extends DCLogic {
   liveEnd() { var self = this; this.cur = null; requestAnimationFrame(function () { requestAnimationFrame(function () { if (!self.cur) { self.liveD = 'M0 0'; self.liveDraw(); } }); }); }
   // Once a question is marked, the work you handed in is locked: the eraser, Clear and Undo only touch the blue ink.
   eraseAt(p) {
-    var on = !!this.state.result, held = false, keep = this.state.strokes.filter(function (st) {
+    var on = !!this.state.result, keep = this.state.strokes.filter(function (st) {
       if (!st.some(function (q) { return Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12; })) return true;
-      if (on && !st[0][2]) { held = true; return true; }
-      return false;
+      return on && !st[0][2];
     });
     if (keep.length !== this.state.strokes.length) this.setState({ hist: this.state.hist.concat([this.state.strokes]).slice(-100), strokes: keep });
-    else if (held && !(this.heldAt > Date.now() - 2500)) { this.heldAt = Date.now(); this.say('Your marked work is locked. Only blue ink can be erased.'); }
   }
   clearInk() {
     var a = this.state.strokes, on = !!this.state.result, keep = on ? a.filter(function (st) { return !st[0][2]; }) : [];
     if (keep.length !== a.length) this.setState({ hist: this.state.hist.concat([a]).slice(-100), strokes: keep });
-    else if (a.length) this.say('Your marked work is locked. Only blue ink can be cleared.');
   }
   canUndo() {
     var h = this.state.hist, self = this; if (!h.length) return false; if (!this.state.result) return true;
