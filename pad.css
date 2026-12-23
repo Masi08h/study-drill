@@ -31,15 +31,27 @@ body{margin:0;background:#000}
 .fold .live{position:absolute;top:8px;right:8px;width:5px;height:5px;border-radius:50%;background:#fafafa;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.fold .row{transition:none!important}}
 .fold.toR .row{left:calc(100% + 10px)}
-/* narrow screens: the tools open below the bar, clear of the Hint button */
-@media (max-width:520px){.fold.toR .row{left:-51px;top:calc(100% + 15px)}}
+/* <ink> the writing pad: the bar of actions, the press-and-hold menu, scroll marks. The same in both pads. */
+.inksvg{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;will-change:transform}
+.selw{stroke:#fff;opacity:.2}.ov{fill:none;stroke:#fafafa;stroke-width:1.4}
+.inkui{position:absolute;inset:0;pointer-events:none;z-index:3}
+.inkbar{position:absolute;left:0;top:0;display:flex;flex-wrap:wrap;gap:2px;padding:4px;border-radius:14px;width:max-content;max-width:calc(100% - 8px);box-sizing:border-box;pointer-events:auto;--tint:rgba(14,14,16,.86)}
+.inkbar.col{flex-direction:column;min-width:160px}.inkbar .b.t{height:38px;padding:0 12px;color:#fafafa}.inkbar.col .b.t{justify-content:flex-start}.inkbar .b.t.del{color:#fca5a5}
+@media (pointer:coarse){.inkbar .b.t{height:44px}}
+.inksb i{position:absolute;border-radius:2px;background:rgba(255,255,255,.24)}
+.zl{min-width:52px;padding:0 4px!important;font-family:'Geist Mono',ui-monospace,monospace!important;font-size:12.5px!important}
+/* </ink> */
+.narrow{display:none!important}@media (max-width:520px){.wide{display:none}.narrow{display:inline-flex!important}}
+.askm{padding:8px 12px 4px;font-size:13.5px;color:var(--mut)}.askl{border-bottom-color:var(--line)!important;border-radius:10px 10px 0 0!important}
+/* narrow pads: the tools open below, on two lines if they have to */
+@media (max-width:640px){.fold.toR .row{left:-51px;top:calc(100% + 10px);flex-wrap:wrap;width:max-content;max-width:calc(100vw - 32px);--tint:rgba(14,14,16,.86)}.fold.toR .row>.zg>.sep{display:none}}
+.zg{display:flex;align-items:center;gap:2px}
+
 .tip{position:relative}.tip::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;padding:4px 8px;border-radius:6px;background:rgba(14,14,16,.92);border:1px solid var(--edge);font:560 12px var(--ui);color:#fafafa;opacity:0;pointer-events:none;transition:opacity .15s ease .25s}.tip:hover::after,.tip:focus-visible::after{opacity:1}
 
 .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
-.zrow{display:flex;align-items:center;padding:0 0 0 12px;border-bottom:1px solid var(--line);margin-bottom:4px}
-.zoom{min-width:44px;text-align:center}
 /* not connected: no sparkles, just a quiet message where they would be; writing and answering pause */
-.paper.off{background-image:none!important}.paper.off svg{pointer-events:none}
+.paper.off{background-image:none!important}.paper.off svg{pointer-events:none}.paper.off .inksb{display:none}
 .offmsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,2.2vw,28px);font-weight:300;letter-spacing:-.01em;color:var(--mut);pointer-events:none}
 .pop{position:relative}
 .dd{position:absolute;top:52px;right:0;z-index:5;display:flex;flex-direction:column;min-width:210px;padding:6px;border-radius:14px;--tint:rgba(14,14,16,.62)}
