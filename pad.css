@@ -14,9 +14,11 @@ body{margin:0;background:#000}
 .b:disabled{opacity:.35;cursor:default}.b:focus-visible{outline:1px solid #fff;outline-offset:3px}.b.ic{width:44px;padding:0}
 /* the paper fills the screen: faint four-point sparkles in a staggered grid, scaled with zoom */
 .paper{position:absolute;inset:0;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><g fill='none' stroke='%23fff' stroke-opacity='.17' stroke-width='1.2' stroke-linejoin='round'><path transform='translate%2814 14%29' d='M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z'/><path transform='translate%2842 42%29' d='M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z'/></g></svg>") 0 0 repeat}
-/* frosted like the practice panels: the same 4px blur + 130% saturation, and a dark tint (36% opacity over black), dimmed like the flower in practice.
+/* frosted like the practice panels: the same 4px blur + 130% saturation, and a dark tint (25% opacity over black), dimmed like the flower in practice.
    A plain filter on the video, not a backdrop blur, so it costs less; scaled up a touch to hide the soft blurred edge. */
-.bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.36;transform:scale(1.02);filter:blur(4px) saturate(130%);transition:filter 1.1s ease,opacity .25s ease}
+.bgv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.25;transform:scale(1.02);filter:blur(4px) saturate(130%);transition:filter 1.1s ease,opacity .25s ease}
+/* as bright as the flower behind the main screen's pad, and brighter once marked, like there */
+.stage:is(.good,.part,.bad) .bgv{opacity:.42}
 /* the menu flower (setting: Flower in practice, same as menu): placed as in practice */
 .same .bgv{transform:translateY(6%) scale(1.06)}.bgv.swap{opacity:0!important}
 .good .bgv{filter:blur(4px) hue-rotate(-110deg) saturate(160%)}.part .bgv{filter:blur(4px) hue-rotate(-165deg) saturate(190%)}.bad .bgv{filter:blur(4px) hue-rotate(150deg) saturate(190%)}

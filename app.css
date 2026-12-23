@@ -56,6 +56,9 @@ body{margin:0;background:#000}
 /* one button that folds a row of tools out of it */
 .fold{position:relative}.fold .row{position:absolute;top:-4px;display:flex;align-items:center;gap:2px;padding:4px;border-radius:14px;visibility:hidden;transition:clip-path .32s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s linear .32s;opacity:0}
 .fold.toR .row{left:calc(100% + 6px);clip-path:inset(0 100% 0 0 round 14px)}.fold.toL .row{right:calc(100% + 6px);clip-path:inset(0 0 0 100% round 14px)}
+.padpill{position:absolute;top:10px;z-index:2;display:flex;align-items:center;gap:2px;padding:4px;border-radius:14px}.padpill .tip::after{right:auto;left:0}.fold.toR .row{left:calc(100% + 10px)}.b.ic:disabled{pointer-events:none}
+/* 3. a folded-out button's own label steps aside */
+.fold.open>.tip::after{opacity:0!important}
 .fold.open .row{visibility:visible;opacity:1;clip-path:inset(-8px -140px -60px -140px round 14px);transition:clip-path .32s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
 .fold .row .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
 .fold .live{position:absolute;top:8px;right:8px;width:5px;height:5px;border-radius:50%;background:#fafafa;pointer-events:none}
@@ -150,6 +153,9 @@ body{margin:0;background:#000}
 /* a panel taller than the window scrolls: a fade with "More" shows while there is something below (moreBelow()) */
 .sheet[data-more]::after,.drawer[data-more]::after{content:"More ↓";position:sticky;bottom:-20px;flex:none;height:56px;margin:-68px -20px 0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:10px;box-sizing:border-box;pointer-events:none;font:500 12px 'Geist Mono',ui-monospace,monospace;color:#fafafa;background:linear-gradient(transparent,rgba(12,12,14,.94) 55%);border-radius:0 0 19px 19px}.drawer[data-more]::after{bottom:-24px;margin-top:-74px}
 .sheet>*,.drawer>*{flex-shrink:0}
+.rep{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;padding:8px 8px 8px 14px;border-radius:12px;background:rgba(255,255,255,.045);border:1px solid var(--line);font-size:13.5px;line-height:1.35}.rep>span{flex:1 1 200px}.rep .b{min-height:36px;height:auto;padding:6px 12px}
+.card.writing .padbox{min-height:110px}
+@media (max-width:600px){.rep{flex-wrap:nowrap;padding:4px 4px 4px 12px;font-size:12.5px;gap:8px}.rep>span{flex:1 1 0}.rep .b{min-height:34px;padding:4px 10px}}
 /* shortcuts list */
 .keysheet.sheet{width:min(860px,calc(100% - 32px))}.kcols{display:grid;grid-template-columns:1fr 1fr;gap:12px 36px}@media (max-width:760px){.kcols{grid-template-columns:1fr}}
 .keys{margin:0;display:flex;flex-direction:column}.kr{display:flex;align-items:baseline;gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}.kr:last-child{border-bottom:0}.kr dt{flex:0 0 130px;display:flex;align-items:center;gap:5px}.kr dd{margin:0;flex:1;font-size:14.5px;line-height:1.45}
