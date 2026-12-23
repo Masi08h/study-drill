@@ -8,7 +8,7 @@ class Component extends DCLogic {
     var self = this;
     if (window.matchMedia) { this.mq = window.matchMedia('(prefers-color-scheme: light)'); this.onScheme = function (ev) { try { if (localStorage.getItem('flowerLight') !== null) return; } catch (e) {} self.setState({ light: ev.matches }); }; this.mq.addEventListener('change', this.onScheme); }
     this.onDocDown = function (ev) { var s = self.state; if ((s.more || s.tools) && !(ev.target.closest && ev.target.closest('.pop'))) self.setState({ more: false, tools: false }); };
-    this.onKey = function (ev) { if (ev.key === 'Escape' && (self.state.more || self.state.tools)) self.setState({ more: false, tools: false }); };
+    this.onKey = function (ev) { if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.key === 'z' || ev.key === 'Z')) { ev.preventDefault(); if (self.state.connected) self.undoInk(); return; } if (ev.key === 'Escape' && (self.state.more || self.state.tools)) self.setState({ more: false, tools: false }); };
     document.addEventListener('pointerdown', this.onDocDown); document.addEventListener('keydown', this.onKey);
     this.onWheel = function (ev) {
       ev.preventDefault(); var r = ev.currentTarget.getBoundingClientRect(), q = [ev.clientX - r.left, ev.clientY - r.top], s = self.state;
@@ -142,6 +142,7 @@ class Component extends DCLogic {
     var keep = this.state.strokes.filter(function (st) { return !st.some(function (q) { return Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12; }); });
     if (keep.length !== this.state.strokes.length) this.setState({ hist: this.state.hist.concat([this.state.strokes]).slice(-100), strokes: keep });
   }
+  undoInk() { var h = this.state.hist; if (h.length) this.setState({ strokes: h[h.length - 1], hist: h.slice(0, -1) }); }
   fresh() { return { strokes: [], hist: [], hints: 0, result: '', closed: {}, more: false }; }
   renderVals() {
     var self = this, s = this.state, cards = [];
@@ -163,7 +164,7 @@ class Component extends DCLogic {
       penClass: tc('pen'), eraserClass: tc('eraser'),
       toolPen: function () { self.setState({ tool: 'pen' }); }, toolEraser: function () { self.setState({ tool: 'eraser' }); },
       undoOff: !s.hist.length || !s.connected,
-      undo: function () { var h = self.state.hist; if (h.length) self.setState({ strokes: h[h.length - 1], hist: h.slice(0, -1) }); },
+      undo: function () { self.undoInk(); },
       clear: function () { self.setState({ more: false }); if (self.state.strokes.length) self.setState({ hist: self.state.hist.concat([self.state.strokes]), strokes: [] }); },
       zoomLabel: Math.round(s.z * 100) + '%',
       zoomIn: function () { var r = document.querySelector('.paper').getBoundingClientRect(); self.zoomAt([r.width / 2, r.height / 2], 1.25); },
