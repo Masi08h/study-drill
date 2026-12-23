@@ -1,10 +1,10 @@
-// The drill, or the pop-out writing pad when the address ends in #pad
+// The drill, or the pop-out writing pad when the address ends in #pad (or #pad=<the tab it belongs to>)
 window.DRILL_SITE = true;
 import { h, render } from './preact.js';
-const which = location.hash === '#pad' ? 'pad' : 'app';
+const which = /^#pad(=|$)/.test(location.hash) ? 'pad' : 'app';
 const css = (href) => new Promise((ok) => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: ok, onerror: ok }); document.head.append(l); });
 try {
-  const [page] = await Promise.all([import(`./${which}.js?v=202f9697`), css(which + '.css?v=202f9697')]);
+  const [page] = await Promise.all([import(`./${which}.js?v=55800b3c`), css(which + '.css?v=55800b3c')]);
   css(page.fonts);
   render(h(page.default), document.getElementById('app'));
 } catch (e) {

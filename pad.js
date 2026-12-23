@@ -27,22 +27,32 @@ class Component extends DCLogic {
       if (r) self.setState({ result: r, closed: Object.assign({}, self.state.closed, { result: false }) });
       else if (self.state.result) self.setState(self.fresh());   // main screen moved on: next question here too
     };
-    try { if (window.BroadcastChannel) { this.bc = new BroadcastChannel('flower-drill'); this.bc.onmessage = function (ev) { self.onResult(ev.data); }; } } catch (e) {}
-    if (this.SITE) this.send({ cmd: 'hello' });
+    try { if (window.BroadcastChannel) { this.bc = new BroadcastChannel(this.CHANNEL); this.bc.onmessage = function (ev) { self.onResult(ev.data); }; } } catch (e) {}
+    if (this.SITE) {
+      this.bind(); this.onHash = function () { self.bind(); }; window.addEventListener('hashchange', this.onHash);
+    }
     this.onStorage = function (ev) { if (ev.key === 'flowerDys') { self.setState({ dys: ev.newValue === '1' }); return; } if (ev.key === 'flowerView') { self.setFlower(ev.newValue); return; } if (ev.key === 'flowerLight' && ev.newValue !== null) { self.setState({ light: ev.newValue === '1' }); return; } if (ev.key === 'flowerDrillResult' && ev.newValue && !self.SITE) { try { self.onResult(JSON.parse(ev.newValue)); } catch (e) {} } };
     window.addEventListener('storage', this.onStorage);
     var v = document.querySelector('video.bgv'); if (v) { v.muted = true; v.defaultMuted = true; v.playsInline = true; this.loadFlower(v, this.state.flower, 0); }
   }
   // ---- website: the main screen runs the question; the pad shares its ink and sends it button presses
   get SITE() { return !!window.DRILL_SITE; }
-  send(m) { m.from = 'pad'; try { if (this.bc) this.bc.postMessage(m); } catch (e) {} }
+  get CHANNEL() { return 'flower-drill' + (this.SITE ? ':' + location.pathname.replace(/[^\/]*$/, '') : ''); }   // one channel per course
+  // Belongs to the practice tab that opened it (#pad=<tab>). Opened on its own (#pad), or once that tab is gone, it joins the first one that answers.
+  bind() { var m = /^#pad=(\w+)/.exec(location.hash); this.tab = m ? m[1] : ''; this.heard = false; this.send({ cmd: 'hello' }); }
+  send(m) { m.from = 'pad'; if (this.tab) m.tab = this.tab; try { if (this.bc) this.bc.postMessage(m); } catch (e) {} }
   fromMain(d) {                                       // true: handled here
     var self = this, s = this.state;
-    if (d.from === 'pad') return true;
+    if (d.from === 'pad' || (this.tab && d.tab !== this.tab) || d.claim || d.taken) return true;
+    if (!this.tab) { if (!d.alive && !d.pad) return true; this.tab = d.tab; }
     if ('live' in d) { this.liveIn(d.live); return true; }
     if (d.clip) { this.clipIn(d.clip); return true; }
     if (d.alive || d.pad) {
-      clearTimeout(this.aliveT); this.aliveT = setTimeout(function () { self.heard = false; self.setState({ connected: false }); }, 5000);   // main window closed
+      clearTimeout(this.aliveT);
+      this.aliveT = setTimeout(function () {              // quiet: a hidden tab's clock runs slowly, so ask before giving up on it
+        self.send({ cmd: 'hello' });
+        self.aliveT = setTimeout(function () { self.heard = false; self.tab = ''; self.setState({ connected: false }); self.send({ cmd: 'hello' }); }, 1500);
+      }, 5000);
       if (!this.heard) { this.heard = true; if (!d.pad) this.send({ cmd: 'hello' }); }
     }
     if (d.pad) {
@@ -51,11 +61,11 @@ class Component extends DCLogic {
       if (d.pad.title) document.title = 'Writing pad · ' + d.pad.title;
       this.setState(o);
     }
-    if (Array.isArray(d.ink)) { var ink = this.adopt(d.ink); this.inkSent = ink; this.setState({ strokes: ink, hist: d.undo ? s.hist.slice(0, -1) : ink.length ? s.hist.concat([s.strokes]).slice(-100) : [] }); }
+    if (Array.isArray(d.ink)) { var ink = this.adopt(d.ink); this.inkSent = ink; this.setState({ strokes: ink, hist: [] }); }
     if (d.say) this.say(d.say);
-    return !!(d.alive || d.pad || d.ink || d.say || typeof d.result === 'string');
+    return !(typeof d.flower === 'string' || typeof d.light === 'boolean');
   }
-  componentWillUnmount() { clearTimeout(this.aliveT); document.removeEventListener('fullscreenchange', this.onFs); clearTimeout(this.flT); try { if (this.bc) this.bc.close(); } catch (e) {} window.removeEventListener('storage', this.onStorage); clearTimeout(this.t2); if (this.mq) this.mq.removeEventListener('change', this.onScheme); document.removeEventListener('pointerdown', this.onDocDown); document.removeEventListener('keydown', this.onKey); }
+  componentWillUnmount() { clearTimeout(this.aliveT); document.removeEventListener('fullscreenchange', this.onFs); clearTimeout(this.flT); try { if (this.bc) this.bc.close(); } catch (e) {} window.removeEventListener('storage', this.onStorage); window.removeEventListener('hashchange', this.onHash); this.menuShut(); if (this.inkRO) this.inkRO.disconnect(); clearTimeout(this.t2); if (this.mq) this.mq.removeEventListener('change', this.onScheme); document.removeEventListener('pointerdown', this.onDocDown); document.removeEventListener('keydown', this.onKey); }
   loadFlower(v, k, at) { v.poster = v.getAttribute('data-' + k + '-poster'); v.src = v.getAttribute('data-' + k); if (at) try { v.currentTime = at; } catch (e) {} var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); }
   // follow the main screen's flower: fade out, change the clip at the same moment of the turn, fade back in
   setFlower(k) {
@@ -71,6 +81,7 @@ class Component extends DCLogic {
   inkOn() { return !!this.state.connected; }
   inkQ() { return this.SITE ? (this.state.remote || {}).q : this.qn; }
   inkTell(m) { if (this.SITE && this.heard) this.send(m); }
+  farUndo() { return this.SITE ? !!(this.state.remote || {}).undo : null; }
   // <ink> ---- the writing pad. This block is the same, word for word, in both pads (site/build.mjs checks that). ----------
   // Behaves like the course drill app's pad: a pen or mouse writes, one finger moves the page (or writes, if switched on), two
   // fingers zoom, the pen's side button draws a loop to select. A page draws around those four rules:
@@ -78,7 +89,7 @@ class Component extends DCLogic {
   //  - A stroke is a list of points [x, y] or, from a stylus, [x, y, pressure]. Written after marking: 1 in its first point's 4th place.
   //  - Strokes are never changed in place: every edit makes a new list, so Undo is just the list from before.
   //  - Anything that follows a pointer goes straight onto the page, once per frame. Only finished edits go through setState.
-  // Each pad supplies inkOn() (may it be used now), inkQ() (which question) and inkTell(msg) (to the other pad).
+  // Each pad supplies inkOn() (may it be used now), inkQ() (which question), inkTell(msg) (to the other pad) and farUndo().
   get BLUE() { return '#5eb0ff'; }
   ink() { return this.draft || this.state.strokes; }
   wide(p) { return p == null ? 2.4 : Math.round((0.9 + 2.6 * p) * 5) / 5; }   // stylus: 0.9 to 3.5 with pressure; mouse and finger: 2.4
@@ -106,12 +117,17 @@ class Component extends DCLogic {
     });
   }
   commit(list) { var was = this.ink(); if (list === was) return; this.draft = list; this.setState({ hist: this.state.hist.concat([was]).slice(-100), strokes: list }); this.inkDraw(); }
-  canUndo() {
-    var h = this.state.hist, self = this; if (!h.length) return false; if (!this.state.result) return true;
-    var own = function (a) { return a.filter(function (st) { return !self.late(st); }).map(function (st) { return self.strokeD(st); }).join(); };
-    return own(h[h.length - 1]) === own(this.state.strokes);
+  // The main page keeps the one Undo history for both pads; the pop-out asks it (farUndo: may I? null = keep my own).
+  sameOwn(a, b) {                                     // is the work handed in (not blue) the same in both lists?
+    var self = this, own = function (l) { return l.filter(function (st) { return st[0] && !self.late(st); }); }; a = own(a); b = own(b);
+    return a.length === b.length && a.every(function (st, i) { return st === b[i] || self.strokeD(st) === self.strokeD(b[i]); });
   }
-  undoInk() { var h = this.state.hist; if (!this.canUndo() || this.act) return; this.draft = null; this.undid = true; this.sel = null; this.setState({ strokes: h[h.length - 1], hist: h.slice(0, -1) }); }
+  canUndo() { var far = this.farUndo(), h = this.state.hist; return far !== null ? far : !!h.length && (!this.state.result || this.sameOwn(h[h.length - 1], this.state.strokes)); }
+  undoInk() {
+    var h = this.state.hist; if (!this.canUndo() || this.act) return; this.sel = null;
+    if (this.farUndo() !== null) { this.inkTell({ cmd: 'undo' }); return; }
+    this.draft = null; this.setState({ strokes: h[h.length - 1], hist: h.slice(0, -1) });
+  }
   clearInk() { var self = this, a = this.ink(), keep = this.state.result ? a.filter(function (st) { return !self.late(st); }) : []; this.sel = null; if (keep.length !== a.length) this.commit(keep); }
 
   // ---- drawing
@@ -123,7 +139,7 @@ class Component extends DCLogic {
     while (g.childNodes.length > keys.length) g.removeChild(g.lastChild);
     keys.forEach(function (k, i) {
       var p = g.childNodes[i] || g.appendChild(document.createElementNS(NS, 'path')), v = k.split(' '), d = m[k].join(' ');
-      if (p.inkK !== k + thin) { p.inkK = k + thin; p.setAttribute('stroke', v[0]); p.setAttribute('stroke-width', v[1] / (thin || 1)); }
+      if (p.inkK !== k + thin) { p.inkK = k + thin; p.inkW = +v[1]; p.setAttribute('stroke', v[0]); p.setAttribute('stroke-width', v[1] / (thin || 1)); }
       if (p.inkD !== d) { p.inkD = d; p.setAttribute('d', d); }
     });
     return keys.length;
@@ -137,10 +153,10 @@ class Component extends DCLogic {
     if (s.result !== this.rWas) { this.rWas = s.result; this.sel = null; this.menuShut(); if (this.act && this.act.k !== 'pen' && this.act.k !== 'pan') this.actDrop(); }
     var list = this.ink(), lift = this.lift, g = svg.querySelector('.inkw');
     if (this.inkFor !== list || this.inkLift !== lift || g.childNodes.length !== this.inkN) {
-      this.inkN = this.inkPaint(g, lift ? list.filter(function (st) { return lift.indexOf(st) < 0; }) : list, 0);
+      var up = lift && new Set(lift); this.inkN = this.inkPaint(g, up ? list.filter(function (st) { return !up.has(st); }) : list, 0);
       if (this.inkFor !== list) { this.ext = this.bbAll(list); this.liveWipe(); }
       this.inkFor = list; this.inkLift = lift;
-      if (this.sel) { this.sel = this.sel.filter(function (st) { return list.indexOf(st) >= 0; }); if (!this.sel.length) this.sel = null; }   // gone on the other screen, undone or erased
+      if (this.sel) { var all = new Set(list), left = this.sel.filter(function (st) { return all.has(st); }); if (left.length !== this.sel.length) this.sel = left.length ? left : null; }   // gone on the other screen, undone or erased
       this.viewPaint();
     } else this.ovDraw();
     svg.style.cursor = s.tool === 'eraser' ? 'url("data:image/svg+xml,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'26\' height=\'26\'><circle cx=\'13\' cy=\'13\' r=\'11.5\' fill=\'none\' stroke=\'%23888\' stroke-width=\'1.5\'/></svg>") 13 13, crosshair' : 'crosshair';
@@ -335,8 +351,8 @@ class Component extends DCLogic {
   tapHold() { var t = this.tap; if (!t) return; clearTimeout(this.tapT); t.fired = true; if (this.act) this.actDrop(); this.gest = null; this.tch = {}; this.tap = null; this.menuOpen(t.q); }   // press and hold
   strokeAt(q) { var self = this, p = this.toPage(q), best = null, r = 14 / this.vw.z; this.ink().forEach(function (st) { var b = self.bb(st); if (p[0] > b[0] - r && p[0] < b[2] + r && p[1] > b[1] - r && p[1] < b[3] + r && self.near(p, p, st, r)) best = st; }); return best; }
   wordOf(st) {                                        // the stroke and its neighbours on the same line: roughly a word or an expression
-    var self = this, all = this.ink(), hs = all.map(function (t) { var b = self.bb(t); return Math.max(b[3] - b[1], 6); }).sort(function (a, b) { return a - b; }), gap = Math.min(40, Math.max(10, hs[hs.length >> 1])), out = [st], box = this.bb(st).slice(), grew = true;
-    while (grew) { grew = false; all.forEach(function (t) { if (out.indexOf(t) >= 0) return; var b = self.bb(t); if (b[0] - gap <= box[2] && box[0] - gap <= b[2] && b[1] - gap * 0.4 <= box[3] && box[1] - gap * 0.4 <= b[3]) { out.push(t); box = [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])]; grew = true; } }); }
+    var self = this, all = this.ink(), hs = all.map(function (t) { var b = self.bb(t); return Math.max(b[3] - b[1], 6); }).sort(function (a, b) { return a - b; }), gap = Math.min(40, Math.max(10, hs[hs.length >> 1])), out = [st], has = new Set(out), box = this.bb(st).slice(), grew = true;
+    while (grew) { grew = false; all.forEach(function (t) { if (has.has(t)) return; var b = self.bb(t); if (b[0] - gap <= box[2] && box[0] - gap <= b[2] && b[1] - gap * 0.4 <= box[3] && box[1] - gap * 0.4 <= b[3]) { out.push(t); has.add(t); box = [Math.min(box[0], b[0]), Math.min(box[1], b[1]), Math.max(box[2], b[2]), Math.max(box[3], b[3])]; grew = true; } }); }
     return out;
   }
   tapAt(q) { if (this.sel && this.selHit(q)) return; var st = this.strokeAt(q); this.sel = st ? this.wordOf(st) : null; this.ovDraw(); }
@@ -401,7 +417,10 @@ class Component extends DCLogic {
     var s = this.ink().filter(function (st) { var n = 0; st.forEach(function (p) { if (inside(p)) n++; }); return n >= Math.max(1, st.length / 2); }); this.sel = s.length ? s : null; this.ovDraw();
   }
   selCan() { var self = this; return (this.sel || []).filter(function (st) { return self.can(st); }); }
-  selBox() { var c = this.selCan(), b = this.bbAll(c.length ? c : this.sel || []), m; if (!b) return null; m = this.toView([b[0], b[1]]).concat(this.toView([b[2], b[3]])); return [m[0] - 8, m[1] - 8, m[2] + 8, m[3] + 8]; }
+  selBox() {
+    if (this.boxFor !== this.sel || this.boxR !== this.state.result) { var c = this.selCan(); this.boxFor = this.sel; this.boxR = this.state.result; this.boxB = this.bbAll(c.length ? c : this.sel || []); }
+    var b = this.boxB, m; if (!b) return null; m = this.toView([b[0], b[1]]).concat(this.toView([b[2], b[3]])); return [m[0] - 8, m[1] - 8, m[2] + 8, m[3] + 8];
+  }
   selHit(q) {                                         // 0-3: a corner; 'in'; or null
     if (!this.sel || !this.selCan().length) return null; var b = this.selBox(), C = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]];
     for (var i = 0; i < 4; i++) if (Math.hypot(q[0] - C[i][0], q[1] - C[i][1]) <= 16) return String(i);
@@ -418,11 +437,11 @@ class Component extends DCLogic {
     return [f, a.an[0] * (1 - f), a.an[1] * (1 - f)];
   }
   dragEnd(a, up) {
-    var self = this, t = this.dragBy(a), list = this.ink(), made = [];
+    var self = this, t = this.dragBy(a), list = this.ink(), made = [], moved = new Set(a.list);
     this.lift = null; if (!up || !a.moved) { this.inkDraw(); return; }
     if (a.k === 'move' || t[0] !== 1) {
       var b = this.bbAll(a.list); t[1] = Math.max(t[1], -b[0] * t[0]); t[2] = Math.max(t[2], -b[1] * t[0]);   // never off the top or left of the page
-      list = list.map(function (st) { if (a.list.indexOf(st) < 0) return st; var n = self.remake(st, function (p) { return [p[0] * t[0] + t[1], p[1] * t[0] + t[2]]; }); made.push(n); return n; });
+      list = list.map(function (st) { if (!moved.has(st)) return st; var n = self.remake(st, function (p) { return [p[0] * t[0] + t[1], p[1] * t[0] + t[2]]; }); made.push(n); return n; });
       this.sel = made; this.commit(list);
     } else this.inkDraw();
   }
@@ -430,7 +449,7 @@ class Component extends DCLogic {
     var self = this, s = this.sel || [], c = this.selCan(); this.menuShut();
     if (k === 'all') { this.sel = this.ink().slice(); if (this.state.result && this.selCan().length) this.sel = this.selCan(); this.ovDraw(); return; }
     if ((k === 'copy' || k === 'cut') && s.length) { this.clip = { s: s, n: 0, q: this.inkQ() }; this.inkTell({ clip: s }); if (k === 'copy') this.ovDraw(); }
-    if ((k === 'del' || k === 'cut') && c.length) { this.sel = null; this.commit(this.ink().filter(function (st) { return c.indexOf(st) < 0; })); }
+    if ((k === 'del' || k === 'cut') && c.length) { this.sel = null; var gone = new Set(c); this.commit(this.ink().filter(function (st) { return !gone.has(st); })); }
     if (k === 'dup' && s.length) this.paste(s, 24, 24);
     if (k === 'paste' && this.clip) {
       var o = this.clip, b = this.bbAll(o.s), v = this.toPage([0, 0]), w = this.toPage([this.host.clientWidth, this.host.clientHeight]), d;
@@ -455,10 +474,14 @@ class Component extends DCLogic {
     if (!this.svg) return; var self = this, a = this.act, g = this.svg.querySelector('.ov'), h = this.svg.querySelector('.selw'), up = this.svg.querySelector('.liftw'), s = this.sel, out = '', b;
     if (a && a.k === 'loop' && a.moved) out = '<path d="' + a.pts.map(function (p, i) { p = self.toView(p); return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('') + '" stroke-dasharray="5 4"/>';
     var drag = a && this.lift, t = drag ? this.dragBy(a) : [1, 0, 0], T = 'translate(' + t[1].toFixed(2) + ' ' + t[2].toFixed(2) + ') scale(' + t[0].toFixed(4) + ')';
-    if (drag) { this.inkPaint(up, this.lift, t[0]); up.setAttribute('transform', T); } else if (up.firstChild) up.textContent = '';
+    if (drag) {                                       // painted once when it's picked up; after that it only moves
+      if (this.liftFor !== this.lift) { this.liftFor = this.lift; this.liftZ = 1; this.inkPaint(up, this.lift, 1); }
+      if (this.liftZ !== t[0]) { this.liftZ = t[0]; Array.prototype.forEach.call(up.childNodes, function (p) { p.setAttribute('stroke-width', p.inkW / t[0]); }); }
+      up.setAttribute('transform', T);
+    } else if (this.liftFor) { this.liftFor = null; up.textContent = ''; }
     if (s) {                                          // a soft glow behind what's selected; the ink keeps its colour
       if (this.selFor !== s) { this.selFor = s; h.innerHTML = '<path d="' + s.map(function (st) { return self.strokeD(st); }).join(' ') + '"/>'; }
-      h.setAttribute('stroke-width', 2.4 + 7 / this.vw.z / t[0]); h.setAttribute('transform', T); b = this.selBox();
+      h.setAttribute('stroke-width', 2.4 + 7 / this.vw.z / t[0]); h.setAttribute('transform', T); h.style.display = drag && s.length > 200 ? 'none' : ''; b = this.selBox();
       if (drag) { var v = this.vw, m = function (x, o, d) { return (((x - o) / v.z) * t[0] + d) * v.z + o; }; b = [m(b[0] + 8, v.ox, t[1]) - 8, m(b[1] + 8, v.oy, t[2]) - 8, m(b[2] - 8, v.ox, t[1]) + 8, m(b[3] - 8, v.oy, t[2]) + 8]; }
       out += '<rect x="' + b[0] + '" y="' + b[1] + '" width="' + (b[2] - b[0]) + '" height="' + (b[3] - b[1]) + '" rx="6" stroke-dasharray="6 4"/>';
       if (this.selCan().length) [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]].forEach(function (c) { out += '<circle cx="' + c[0] + '" cy="' + c[1] + '" r="5.5" fill="#000"/>'; });
@@ -514,7 +537,7 @@ class Component extends DCLogic {
   renderVals() {
     var self = this, s = this.state, cards = [];
     var site = this.SITE, R = s.remote || { hints: [], left: 0, fb: '' };
-    if (site && s.strokes !== this.inkSent) { this.inkSent = s.strokes; if (this.heard) this.send({ ink: s.strokes, undo: !!this.undid }); this.undid = false; }
+    if (site && s.strokes !== this.inkSent) { this.inkSent = s.strokes; if (this.heard) this.send({ ink: s.strokes }); }
     (site ? R.hints : ['[Hint 1 — a nudge]', '[Hint 2 — a bigger step, not the answer]'].slice(0, s.hints)).forEach(function (h, i) { if (!s.closed['h' + i]) cards.push({ label: 'HINT ' + (i + 1), text: h, tone: 'hint', key: 'h' + i }); });
     if (s.result && !s.closed.result) cards.push({ label: 'CHECKED ON THE MAIN SCREEN', text: site ? R.fb : { good: 'Right · 1 / 1', part: 'Part marks · ½', bad: 'Not right · 0 / 1' }[s.result], tone: s.result, key: 'result' });
     return Object.assign({
