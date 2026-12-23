@@ -7,8 +7,14 @@ class Component extends DCLogic {
     var me = this; this.onFs = function () { me.isFs = !!document.fullscreenElement; me.forceUpdate(); }; document.addEventListener('fullscreenchange', this.onFs);
     var self = this;
     if (window.matchMedia) { this.mq = window.matchMedia('(prefers-color-scheme: light)'); this.onScheme = function (ev) { try { if (localStorage.getItem('flowerLight') !== null) return; } catch (e) {} self.setState({ light: ev.matches }); }; this.mq.addEventListener('change', this.onScheme); }
-    this.onDocDown = function (ev) { var s = self.state; if ((s.more || s.tools) && !(ev.target.closest && ev.target.closest('.pop'))) self.setState({ more: false, tools: false }); };
-    this.onKey = function (ev) { if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.key === 'z' || ev.key === 'Z')) { ev.preventDefault(); if (self.state.connected) self.undoInk(); return; } if (ev.key === 'Escape' && (self.state.more || self.state.tools)) self.setState({ more: false, tools: false }); };
+    this.onDocDown = function (ev) { self.byMouse = true; var s = self.state; if ((s.more || s.tools) && !(ev.target.closest && ev.target.closest('.pop'))) self.setState({ more: false, tools: false }); };
+    this.onKey = function (ev) {
+      if (ev.key === 'Tab') self.byMouse = false;
+      var k = ev.key.toLowerCase(), on = self.state.connected && !ev.ctrlKey && !ev.metaKey && !ev.altKey;
+      if (on && k === 'enter' && (self.byMouse || !/^BUTTON$/.test(ev.target && ev.target.tagName))) { ev.preventDefault(); if (ev.repeat) return; if (self.SITE) self.send({ cmd: 'enter' }); else self.renderVals().check(); return; }
+      if (on && !ev.repeat && k === 'h') { self.renderVals().hint(); return; }
+      if (on && !ev.repeat && k === 'n') { self.renderVals().skip(); return; }
+      if ((ev.ctrlKey || ev.metaKey) && !ev.shiftKey && !ev.altKey && (ev.key === 'z' || ev.key === 'Z')) { ev.preventDefault(); if (self.state.connected) self.undoInk(); return; } if (ev.key === 'Escape' && (self.state.more || self.state.tools)) self.setState({ more: false, tools: false }); };
     document.addEventListener('pointerdown', this.onDocDown); document.addEventListener('keydown', this.onKey);
     this.onWheel = function (ev) {
       ev.preventDefault(); var r = ev.currentTarget.getBoundingClientRect(), q = [ev.clientX - r.left, ev.clientY - r.top], s = self.state;

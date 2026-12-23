@@ -4,7 +4,7 @@ import { h, render } from './preact.js';
 const which = location.hash === '#pad' ? 'pad' : 'app';
 const css = (href) => new Promise((ok) => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: ok, onerror: ok }); document.head.append(l); });
 try {
-  const [page] = await Promise.all([import(`./${which}.js?v=7906aa68`), css(which + '.css?v=7906aa68')]);
+  const [page] = await Promise.all([import(`./${which}.js?v=e2d3a8a4`), css(which + '.css?v=e2d3a8a4')]);
   css(page.fonts);
   render(h(page.default), document.getElementById('app'));
 } catch (e) {
