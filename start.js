@@ -1,13 +1,20 @@
-// The drill, or the pop-out writing pad when the address ends in #pad (or #pad=<the tab it belongs to>)
-window.DRILL_SITE = true;
-import { h, render } from './preact.js';
-const which = /^#pad(=|$)/.test(location.hash) ? 'pad' : 'app';
-const css = (href) => new Promise((ok) => { const l = Object.assign(document.createElement('link'), { rel: 'stylesheet', href, onload: ok, onerror: ok }); document.head.append(l); });
+// src/site/start.js
+import { h, render } from "./preact.js";
+var page = /^#pad(=|$)/.test(location.hash) ? "pad" : "app";
+var script = `./${page}.js?v=${"aa5bd086"}`;
+var root = document.getElementById("app");
+function loadStyles(href) {
+  return new Promise((resolve) => {
+    const link = Object.assign(document.createElement("link"), { rel: "stylesheet", href });
+    link.onload = link.onerror = resolve;
+    document.head.append(link);
+  });
+}
 try {
-  const [page] = await Promise.all([import(`./${which}.js?v=55800b3c`), css(which + '.css?v=55800b3c')]);
-  css(page.fonts);
-  render(h(page.default), document.getElementById('app'));
-} catch (e) {
-  console.error(e);
-  document.getElementById('app').innerHTML = '<p id="failed">The page could not start. Check your connection and reload.</p>';
+  const [{ default: Page }] = await Promise.all([import(script), loadStyles(`${page}.css?v=${"aa5bd086"}`)]);
+  loadStyles("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500&family=Cormorant+Garamond:wght@600&family=Source+Serif+4:opsz,wght@8..60,300..600&family=Atkinson+Hyperlegible:wght@400;700&display=swap");
+  render(h(Page), root);
+} catch (error) {
+  console.error(error);
+  root.innerHTML = '<p id="failed">The page could not start. Check your connection and reload.</p>';
 }
