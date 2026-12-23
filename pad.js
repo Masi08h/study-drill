@@ -149,11 +149,27 @@ class Component extends DCLogic {
   }
   // the live copy is wiped two frames later, once the finished stroke is on the page, so ink never blinks
   liveEnd() { var self = this; this.cur = null; requestAnimationFrame(function () { requestAnimationFrame(function () { if (!self.cur) { self.liveD = 'M0 0'; self.liveDraw(); } }); }); }
+  // Once a question is marked, the work you handed in is locked: the eraser, Clear and Undo only touch the blue ink.
   eraseAt(p) {
-    var keep = this.state.strokes.filter(function (st) { return !st.some(function (q) { return Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12; }); });
+    var on = !!this.state.result, held = false, keep = this.state.strokes.filter(function (st) {
+      if (!st.some(function (q) { return Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12; })) return true;
+      if (on && !st[0][2]) { held = true; return true; }
+      return false;
+    });
     if (keep.length !== this.state.strokes.length) this.setState({ hist: this.state.hist.concat([this.state.strokes]).slice(-100), strokes: keep });
+    else if (held && !(this.heldAt > Date.now() - 2500)) { this.heldAt = Date.now(); this.say('Your marked work is locked. Only blue ink can be erased.'); }
   }
-  undoInk() { var h = this.state.hist; if (h.length) this.setState({ strokes: h[h.length - 1], hist: h.slice(0, -1) }); }
+  clearInk() {
+    var a = this.state.strokes, on = !!this.state.result, keep = on ? a.filter(function (st) { return !st[0][2]; }) : [];
+    if (keep.length !== a.length) this.setState({ hist: this.state.hist.concat([a]).slice(-100), strokes: keep });
+    else if (a.length) this.say('Your marked work is locked. Only blue ink can be cleared.');
+  }
+  canUndo() {
+    var h = this.state.hist, self = this; if (!h.length) return false; if (!this.state.result) return true;
+    var own = function (a) { return a.filter(function (st) { return !st[0][2]; }).map(function (st) { return self.strokeD(st); }).join(); };
+    return own(h[h.length - 1]) === own(this.state.strokes);
+  }
+  undoInk() { var h = this.state.hist; if (this.canUndo()) this.setState({ strokes: h[h.length - 1], hist: h.slice(0, -1) }); }
   fresh() { return { strokes: [], hist: [], hints: 0, result: '', closed: {}, more: false }; }
   renderVals() {
     var self = this, s = this.state, cards = [];
@@ -174,9 +190,9 @@ class Component extends DCLogic {
       penOn: s.tool === 'pen' ? 'true' : 'false', eraserOn: s.tool === 'eraser' ? 'true' : 'false',
       penClass: tc('pen'), eraserClass: tc('eraser'),
       toolPen: function () { self.setState({ tool: 'pen' }); }, toolEraser: function () { self.setState({ tool: 'eraser' }); },
-      undoOff: !s.hist.length || !s.connected,
+      undoOff: !s.connected || !this.canUndo(),
       undo: function () { self.undoInk(); },
-      clear: function () { self.setState({ more: false }); if (self.state.strokes.length) self.setState({ hist: self.state.hist.concat([self.state.strokes]), strokes: [] }); },
+      clear: function () { self.setState({ more: false }); self.clearInk(); },
       zoomLabel: Math.round(s.z * 100) + '%',
       zoomIn: function () { var r = document.querySelector('.paper').getBoundingClientRect(); self.zoomAt([r.width / 2, r.height / 2], 1.25); },
       resetView: function () { self.setState({ z: 1, ox: 0, oy: 0, more: false }); },
