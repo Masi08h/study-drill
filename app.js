@@ -1,0 +1,1024 @@
+// Built from design/FlowerMenu.dc.html by site/build.mjs. Edit that file, not this one.
+import { h as $h, Fragment as $F, Component as DCLogic } from './preact.js';
+export const fonts = "";
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { pr: this.loadPr(), saveOpen: false, codeOpen: false, codeIn: '', codeErr: '', formsHidden: (function () { try { return localStorage.getItem('flowerFormsHidden') === '1'; } catch (e) { return false; } })(), setup: false, prog: false, secs: this.defaultCourse().sections.map(function () { return true; }), types: [true, true, true, true], repeat: true, setupErr: '', mc: '', numA: '', unitA: '', numB: '', unitB: '', written: '', rub: [], rubOpen: false, rubN: 0, after: null, appealText: '', appealMsg: '', askText: '', chat: [], size: (function () { try { var v = localStorage.getItem('flowerQSize'); return v === 'auto' ? 'auto' : (+v || 100); } catch (e) { return 100; } })(), padPos: (function () { try { return localStorage.getItem('flowerPadPos') || 'auto'; } catch (e) { return 'auto'; } })(), dys: (function () { try { return localStorage.getItem('flowerDys') === '1'; } catch (e) { return false; } })(), hc: (function () { try { return localStorage.getItem('flowerContrast') === '1'; } catch (e) { return false; } })(), qi: '', pad: false, more: false, formulas: false, cardW: (function () { try { return localStorage.getItem('flowerCardW') || 'n'; } catch (e) { return 'n'; } })(), phase: 'menu', veil: false, flower: (function () { try { return localStorage.getItem('flowerView') === 'same' ? 'same' : 'side'; } catch (e) { return 'side'; } })(), light: (function () { try { var v = localStorage.getItem('flowerLight'); if (v === '1' || v === '0') return v === '1'; } catch (e) {} return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches); })(), wipe: null, clip: 'menu', toast: '', num: '', unit: '', result: '', hints: 0, tool: 'pen', strokes: [], hist: [] }; this.cur = null; this.erasing = false; }
+  componentDidMount() {
+    var self = this;
+    this.v = {};
+    ['menu', 'study'].forEach(function (k) {
+      var el = document.querySelector('.bgv video.' + k);
+      if (el) { el.muted = true; el.defaultMuted = true; el.playsInline = true; self.v[k] = el; }
+    });
+    this.reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.loopKey = 'menu';
+    if (window.matchMedia) { this.mq = window.matchMedia('(prefers-color-scheme: light)'); this.onScheme = function (ev) { try { if (localStorage.getItem('flowerLight') !== null) return; } catch (e) {} self.setState({ light: ev.matches }); }; this.mq.addEventListener('change', this.onScheme); }
+    this.onFs = function () { self.isFs = !!document.fullscreenElement; self.forceUpdate(); }; document.addEventListener('fullscreenchange', this.onFs);
+    this.onDocDown = function (ev) { var s = self.state; if ((s.nav || s.set || s.more || s.tools || s.pset) && !(ev.target.closest && ev.target.closest('.pop'))) self.setState({ nav: false, set: false, more: false, tools: false, pset: false }); };
+    this.onKey = function (ev) {
+      var s = self.state;
+      if (ev.key === 'Enter' && s.phase === 'study' && ev.target && ev.target.closest && (ev.target.closest('.ans') || ev.target.closest('.ans2') || (ev.target.closest('.answ') && (ev.ctrlKey || ev.metaKey)))) { ev.preventDefault(); self.checkOrNext(); return; }
+      if (ev.key === 'Tab' && self.openSheet) {                  // keep Tab inside the open sheet
+        var sh = document.querySelector('.sheet.open');
+        if (sh) {
+          var f = Array.prototype.filter.call(sh.querySelectorAll('button, input, textarea, a[href], [tabindex]:not([tabindex="-1"])'), function (el) { return !el.disabled && el.offsetParent !== null; });
+          if (f.length) {
+            var first = f[0], last = f[f.length - 1], a = document.activeElement;
+            if (!sh.contains(a)) { ev.preventDefault(); first.focus(); }
+            else if (ev.shiftKey && a === first) { ev.preventDefault(); last.focus(); }
+            else if (!ev.shiftKey && a === last) { ev.preventDefault(); first.focus(); }
+          }
+        }
+      }
+      if (ev.key === 'Escape') { if (s.nav || s.set || s.more || s.formulas || s.tools || s.pset || s.setup || s.prog || s.saveOpen || s.codeOpen) self.setState({ nav: false, set: false, more: false, formulas: false, tools: false, pset: false, setup: false, prog: false, saveOpen: false, codeOpen: false }); return; }
+      if (s.setup || s.prog || s.saveOpen || s.codeOpen) return;   // shortcuts never act behind an open sheet
+      if (ev.key === 'D' && ev.shiftKey && !/INPUT|TEXTAREA/.test(ev.target && ev.target.tagName)) { self.flowerCheck(); return; }
+      var tg = ev.target && ev.target.tagName; if (s.phase !== 'study' || tg === 'INPUT' || tg === 'TEXTAREA' || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); self.prev(); return; }
+      if (ev.key === 'ArrowRight') { if ((self.fwd && self.fwd.length) || s.result) { ev.preventDefault(); self.advance(); } return; }   // never skips an unanswered new question by accident
+      if (ev.key === 'f' || ev.key === 'F') self.setState({ formulas: !s.formulas, more: false });
+      else if (ev.key === 'w' || ev.key === 'W') self.setState({ pad: !s.pad });
+    };
+    document.addEventListener('pointerdown', this.onDocDown); document.addEventListener('keydown', this.onKey);
+    this.wasPhone = this.isPhone();
+    this.onResize = function () {
+      if (self.warm) self.loadClips();
+      var ph = self.isPhone();
+      if (ph !== self.wasPhone) { self.wasPhone = ph; self.endVeil(); var cur = self.v && self.v[self.loopKey]; self.enterLoop(ph || self.state.phase !== 'study' ? 'menu' : 'study', cur ? self.angleOf(cur) : 0); }   // crossed the phone size
+      self.forceUpdate();
+    };
+    window.addEventListener('resize', this.onResize);
+    this.startMenu();
+    this.enterLoop('menu', 0);
+    this.loadData();
+    this.onHash = function () { if (self.dataReady) self.loadFromHash(); }; window.addEventListener('hashchange', this.onHash);
+    this.onStore = function (e) { if (e.key === self.prKey()) { try { self.setState({ pr: self.cleanPr(JSON.parse(e.newValue || 'null')) }); } catch (err) {} } };   // another tab saved
+    window.addEventListener('storage', this.onStore);
+    this.remT = setInterval(function () { self.remind(); if (self.SITE) self.tellPad({ alive: 1 }); }, 1000);
+    this.openBc();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { self.wake(); });   // text can change size once its font arrives
+    this.mounted = true; this.wake();
+    // the menu clip gets the connection to itself first; the others follow once it can play
+    var mv = this.v.menu, warm = function () { self.warm = true; self.loadClips(); };
+    if (mv && mv.readyState >= 4) warm(); else if (mv) mv.addEventListener('canplaythrough', warm, { once: true });
+    this.warmT = setTimeout(warm, 5000);
+  }
+  // The frame loop runs only while something can be moving: during a flower turn, and for 2 s after any render
+  // (every render calls wake) or resize, which covers fitting the card. Otherwise it sleeps.
+  wake() {
+    if (!this.mounted) return;
+    this.awake = performance.now() + 2000;
+    if (this.raf) return;
+    var self = this, last = performance.now();
+    var tick = function (now) {
+      var dt = Math.max(0, Math.min(0.1, (now - last) / 1000)); last = now; self.raf = 0; self.step(dt);
+      if (self.mounted && !self.raf && (self.job || now < self.awake)) self.raf = requestAnimationFrame(tick);
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+  // ---- website or canvas ------------------------------------------------------------------------------------
+  // The website build (site/build.mjs) sets window.DRILL_SITE. There is no Claude behind a plain website, so written
+  // answers and disputed marks are self-marked, and Ask opens your own Claude. PREVIEW: the page is running inside
+  // claude.ai, where it has no address of its own and can't open windows.
+  get SITE() { return !!window.DRILL_SITE; }
+  get PREVIEW() { return !!window.DRILL_PREVIEW || /(^|\.)claudeusercontent\.com$/.test(location.hostname); }
+  // Link to the pop-out pad: BroadcastChannel, between windows of the same browser.
+  openBc() { try { if (!this.bc && window.BroadcastChannel) { var self = this; this.bc = new BroadcastChannel('flower-drill'); this.bc.onmessage = function (ev) { self.fromPad(ev.data || {}); }; } } catch (e) {} return this.bc; }
+  tellPad(msg) { msg.t = Date.now(); try { if (this.openBc()) this.bc.postMessage(msg); } catch (e) {} }
+  // website: after every render, send the pad whatever changed: the question's state, and the ink both screens share
+  padPush(all) {
+    if (!this.SITE) return;
+    var s = this.state, st = { on: s.phase === 'study', q: s.qi + ':' + (this.past || []).length, title: this.COURSE.title, hints: (this.QI.hints || []).slice(0, s.hints).map(String), left: Math.max(0, Math.min(2, (this.QI.hints || []).length) - s.hints), result: s.result, fb: this.fbText() };
+    var k = JSON.stringify(st);
+    if (all || k !== this.padSent) { this.padSent = k; this.tellPad({ pad: st }); }
+    if (all || s.strokes !== this.inkSent) { this.inkSent = s.strokes; this.tellPad({ ink: s.strokes }); }
+  }
+  fromPad(d) {
+    if (!this.SITE || d.from !== 'pad') return;
+    var self = this, s = this.state;
+    if (d.cmd === 'hello') { this.padPush(true); return; }
+    if (s.phase !== 'study') return;
+    if (Array.isArray(d.ink)) { this.inkSent = d.ink; this.setState({ hist: s.hist.concat([s.strokes]).slice(-100), strokes: d.ink }); return; }
+    if (d.cmd === 'hint') { if (s.hints < 2) this.setState({ hints: s.hints + 1 }); }
+    else if (d.cmd === 'next') this.advance();
+    else if (d.cmd === 'end') this.renderVals().back();
+    else if (d.cmd === 'check') {
+      if (s.rubOpen) { this.tellPad({ say: 'Tick the points on the main screen.' }); return; }
+      this.checkOrNext();
+      setTimeout(function () { if (self.state.err) self.tellPad({ say: 'On the main screen: ' + self.state.err }); else if (self.state.rubOpen) self.tellPad({ say: 'Tick the points on the main screen.' }); }, 60);
+    }
+  }
+  announceLight(on) { this.tellPad({ light: !!on }); }
+  announce(r) {
+    var msg = { result: r || '', t: Date.now() };
+    try { if (this.openBc()) this.bc.postMessage(msg); } catch (e) {}
+    try { localStorage.setItem('flowerDrillResult', JSON.stringify(msg)); } catch (e) {}
+  }
+  componentWillUnmount() { this.mounted = false; clearInterval(this.remT); clearInterval(this.tendT); Object.values(this.sharp || {}).forEach(function (h) { h.dead = true; }); clearTimeout(this.warmT); document.removeEventListener('fullscreenchange', this.onFs); clearTimeout(this.szT); clearTimeout(this.nudgeT); clearTimeout(this.coachT); window.removeEventListener('hashchange', this.onHash); window.removeEventListener('storage', this.onStore); try { if (this.bc) this.bc.close(); } catch (e) {} document.removeEventListener('pointerdown', this.onDocDown); document.removeEventListener('keydown', this.onKey); clearTimeout(this.t2); clearTimeout(this.wt); if (this.mq) this.mq.removeEventListener('change', this.onScheme); clearTimeout(this.st); clearTimeout(this.underT); clearTimeout(this.veilT); cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.onResize); }
+
+  // ---- background clips --------------------------------------------------------------
+  // The lily turns SPIN deg/s; a loop is one full turn (SYM/SPIN = 60 s, 1800 frames).
+  // Changing view: focus pull (see changeView). Both loops show the same angle at the same time, so the other view
+  // picks up where the flower was.
+  cfg() { return { SPIN: 6, SYM: 360, BLUR: 0.36, KEY: 2 }; }   // KEY: seconds between keyframes in the loops
+  mod(a, m) { return ((a % m) + m) % m; }
+  angleOf(el) { return el.currentTime * this.cfg().SPIN; }
+  // run cb once el has a frame on screen (not just decoded), so showing it never reveals an empty video
+  whenFrame(el, cb) {
+    var called = false, once = function () { if (!called) { called = true; cb(); } };
+    if (el && el.requestVideoFrameCallback) {
+      el.requestVideoFrameCallback(once);
+      var tries = 0, check = function () { if (!called && (el.readyState >= 2 || ++tries > 40)) once(); else if (!called) setTimeout(check, 150); };   // slow connection: hold the old clip until there is a picture
+      setTimeout(check, 150);
+    }
+    else requestAnimationFrame(function () { requestAnimationFrame(once); });
+  }
+  show(k) {                                              // new clip on top; the old one stays under it briefly
+    var self = this, prev = this.state.clip;
+    this.setState({ clip: k, under: prev !== k ? prev : '', veil: false });
+    Object.keys(this.v).forEach(function (o) { if (o !== k) self.v[o].pause(); });
+    clearTimeout(this.underT);
+    this.underT = setTimeout(function () { self.setState({ under: '' }); }, 250);
+  }
+  // The side view in practice is a setting; on phones the flower always keeps its menu pose. Without the side view
+  // its clip is never downloaded.
+  sideView() { return this.state.flower !== 'same' && !this.isPhone(); }
+  setFlower(v) {
+    var self = this; if (v === this.state.flower) return; this.keep('flowerView', v); this.tellPad({ flower: v });   // the pop-out pad shows the same flower
+    this.setState({ flower: v }, function () { if (self.state.phase === 'study') self.go(true); });   // already practising: change over now
+  }
+  isPhone() {
+    var w = window.innerWidth || 1440, coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    var small = typeof screen !== 'undefined' && Math.min(screen.width || 9999, screen.height || 9999) < 500;
+    return w <= 600 || (coarse && small);
+  }
+  // The side view has no address in the page (data-src), or the browser would start it together with the menu clip.
+  // It gets one when the menu clip is running.
+  loadClips() { var el = this.v.study; if (this.sideView() && el && !el.getAttribute('src')) this.openLoop('study'); }
+  // ---- sharp loops --------------------------------------------------------------------
+  // The menu and practice loops exist twice: a plain file under 32 MB (data-src) and a sharper, steadier one cut into
+  // pieces, because an upload here holds 32 MB at most. The pieces are joined inside the same <video> and downloaded a
+  // few seconds ahead of the picture. Phones, tablets and slow connections use the plain files.
+  // On a website with no size limit: point each data-src at the full file and make canHQ() return false.
+  get CLIPS() { return {"menu":[["media/menu-0.mp4",[786,3094325,5703204,8700605,11360141,14312442,17411910,20093779,23039796,25725884,28436485]],["media/menu-1.mp4",[786,3231324,5857461,8973984,11609330,14531950,17744832,20526421,23718622,26490026,29396575]],["media/menu-2.mp4",[786,3172308,5844094,8913775,11672689,14576971,17795422,20592595,23778485,26575052,29593881]]],"study":[["media/study-0.mp4",[786,2189033,4152238,6146424,8069589,9793495,11666963,13361321,15203667,17093187,18934901,20995081,22884250,24832566,26779963,28758972]],["media/study-1.mp4",[786,2035270,4025801,5989469,7862249,9646966,11516018,13227458,15064647,16831649,18744329,20714364,22593736,24590323,26653049,28779261]]]}; }
+  get HQTYPE() { return 'video/mp4; codecs="avc1.640032"'; }
+  canHQ() {
+    var ua = navigator.userAgent || '';
+    if (this.slow || this.isPhone() || /Android|iPhone|iPad/.test(ua) || (/Mac/.test(ua) && navigator.maxTouchPoints > 1)) return false;
+    try { return !!(window.MediaSource && window.fetch && MediaSource.isTypeSupported(this.HQTYPE)); } catch (e) { return false; }
+  }
+  // Shift+D: watches the flower for 15 s and shows what it saw (freezes, download times), for tracking down stutter.
+  flowerCheck() {
+    if (this.checking || !this.v) return; this.checking = true;
+    var self = this, k = this.loopKey, el = this.v[k], box = document.createElement('pre'), odd = [], n = 0, last = null, t0 = performance.now();
+    box.style.cssText = 'position:fixed;left:16px;bottom:16px;z-index:999;margin:0;padding:12px;max-width:560px;white-space:pre-wrap;background:#000;color:#fff;border:1px solid #888;border-radius:8px;font:13px/1.5 monospace';
+    box.textContent = 'Watching the flower for 15 seconds…'; document.body.appendChild(box);
+    var end = function () {
+      var h = self.sharp && self.sharp[k];
+      box.textContent = 'FLOWER CHECK: ' + (k === 'menu' ? 'menu' : 'practice') + '\nclip: ' + (h && !h.dead ? 'sharp' : 'plain' + (h && h.why ? ' (' + h.why + ')' : '') + (self.ready ? ', sharp one downloading: ' + self.ready : '')) + '\nframes: ' + n + ' in 15 s (should be about 450)\nfreezes and jumps: ' + (odd.length ? odd.slice(0, 20).join(', ') + ' (' + odd.length + ')' : 'none') + '\n2 s of picture took (ms): ' + (h ? h.times.join(' ') : '-') + '\nwindow ' + innerWidth + '×' + innerHeight + '\n(click to close)';
+      box.onclick = function () { box.remove(); self.checking = false; };
+    };
+    var f = function (now, m) { if (last) { var d = m.expectedDisplayTime - last[0], g = Math.round((m.mediaTime - last[1]) * 30); if (d > 60 || (g !== 1 && g > -1000)) odd.push(((now - t0) / 1000).toFixed(1) + 's ' + Math.round(d) + 'ms/' + g); } last = [m.expectedDisplayTime, m.mediaTime]; n++; if (now - t0 < 15000) el.requestVideoFrameCallback(f); };
+    if (el.requestVideoFrameCallback) el.requestVideoFrameCallback(f); setTimeout(end, 15200);
+  }
+  // Twice a second: keep the running loop a few seconds ahead.
+  tend() {
+    if (this.job || document.visibilityState === 'hidden') return;
+    var k = this.loopKey, el = this.v[k], h = this.sharp && this.sharp[k]; if (!el || !h || h.dead) return;
+    this.fill(k);
+    if (el.readyState >= 3 && !el.paused) h.ok = true;    // it has been running since the last turn
+    h.stuck = (h.began || k !== 'menu') && el.readyState < 3 ? (h.stuck || 0) + 1 : 0;
+    if (h.stuck > 3) this.tooSlow(k, 'stuck');
+  }
+  inHand(k) {                                            // seconds of picture downloaded ahead of the one on screen
+    var el = this.v[k], t = el.currentTime, b = el.buffered; for (var i = 0; i < b.length; i++) if (b.start(i) <= t + 0.05 && b.end(i) > t) return b.end(i) >= 59.9 && this.sharp[k].have[0] ? 9 : b.end(i) - t;
+    return 0;
+  }
+  tooSlow(k, why) { var h = this.sharp[k]; if (h && !h.dead) { h.why = why; this.slow = true; this.plain(k); } }   // the connection can't keep up
+  swapSrc(k, url) {                                      // same clip, same moment, other file
+    var el = this.v[k], t = el.currentTime || 0, on = this.loopKey === k && !this.job;
+    el.src = url; if (t) try { el.currentTime = t; } catch (e) {}
+    if (on && !this.reduced) { var p = el.play(); if (p && p.catch) p.catch(function () {}); }
+  }
+  plain(k) {                                             // give up the pieces for now and carry on with the plain file
+    var self = this, h = this.sharp[k], u = this.v[k].getAttribute('data-src'); if (!h || h.dead) return;
+    h.dead = true; h.whole = null; h.why = h.why || 'error';
+    if (h.why !== 'error') setTimeout(function () { if (self.mounted) self.recover(); }, 1500);
+    if (h.ok) this.cover(k, function () { self.v[k].src = u; }); else this.swapSrc(k, u);
+  }
+  // Change the file of a loop. If it is on screen, a copy of the plain file on top takes over a moment ahead, the real
+  // one changes underneath it, and the copy goes once there is a picture again.
+  cover(k, change) {
+    var self = this, el = this.v[k];
+    if (this.loopKey !== k || this.job || this.reduced || !el.parentNode) { var t0 = el.currentTime || 0; change(); if (t0) try { el.currentTime = t0; } catch (e) {} if (this.loopKey === k && !this.job && !this.reduced) el.play().catch(function () {}); return; }
+    var c = document.createElement('video'), t = (el.currentTime + 0.6) % 60, over = false;
+    var gone = function () { if (over) return; over = true; self.uncover = null; if (c.parentNode) c.parentNode.removeChild(c); c.removeAttribute('src'); c.load(); };
+    c.className = k; c.muted = c.loop = c.playsInline = true; c.style.visibility = 'hidden'; c.src = el.getAttribute('data-src'); c.currentTime = t; el.parentNode.appendChild(c);
+    var done = false, swap = function (at) { if (done) return; done = true; change(); try { el.currentTime = at; } catch (e) {} };
+    this.uncover = function () { swap(el.currentTime || t); gone(); };   // the view is about to change: no time for this
+    this.whenFrame(c, function () {
+      if (over) return;
+      setTimeout(function () {
+        if (over) return;
+        c.play().catch(function () {}); c.style.visibility = ''; swap(t);
+        var tries = 0, line = function () {                // the real one has data: put it level with the copy, then uncover it
+          if (over) return; if (el.readyState < 2 && ++tries < 60) { setTimeout(line, 150); return; }
+          el.addEventListener('seeked', function () { el.play().catch(function () {}); self.whenFrame(el, function () { setTimeout(gone, 120); }); }, { once: true });
+          el.currentTime = (c.currentTime + 0.1) % 60;
+        }; line();
+      }, Math.max(0, Math.min(600, (t - el.currentTime) * 1000)));
+    });
+    setTimeout(gone, 15000);
+  }
+  // The connection couldn't keep up with a sharp loop. Fetch it in the background, only while the clip that is playing has
+  // plenty in hand, and change over once every bit of it is here: then it can't run dry.
+  async recover() {
+    if (this.recovering) return; this.recovering = true;
+    var self = this, wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+    var ahead = function () { var el = self.v[self.loopKey], t = el.currentTime, b = el.buffered; for (var i = 0; i < b.length; i++) if (b.start(i) <= t + 0.05 && b.end(i) > t) return b.end(i) > 59.8 ? 60 : b.end(i) - t; return 0; };
+    try {
+      var keys = this.loopKey === 'study' ? ['study', 'menu'] : ['menu', 'study'];
+      for (var n = 0; n < 2; n++) {
+        var k = keys[n], old = this.sharp[k]; if ((old && !old.dead) || (k === 'study' && !this.sideView())) continue;
+        var per = 30 / this.CLIPS[k].length, h = { have: {}, want: null, dead: false, began: true, ok: false, times: [], sb: null }, raw = [];
+        for (var i = 0; i < 30; i++) {
+          while (this.job || ahead() < 6) { await wait(500); if (!this.mounted) return; }
+          if (!this.mounted || this.isPhone()) return;
+          var p = Math.floor(i / per), pos = this.CLIPS[k][p][1], j = i % per;
+          raw.push(await this.bytes(h, k, p, j ? pos[j] : 0, pos[j + 1])); h.have[i] = 1; this.ready = k + ' ' + (i + 1) + ' of 30';
+        }
+        h.whole = null;
+        while (this.job || this.uncover) { await wait(400); if (!this.mounted) return; }
+        var ms = h.ms = new MediaSource(), url = URL.createObjectURL(ms), opened = new Promise(function (ok, no) { ms.addEventListener('sourceopen', ok, { once: true }); setTimeout(function () { no(new Error('not opened')); }, 12000); });
+        this.sharp[k] = h; this.cover(k, function () { self.v[k].src = url; });
+        try {
+          await opened; URL.revokeObjectURL(url); h.sb = ms.addSourceBuffer(this.HQTYPE); ms.duration = 60;
+          for (var m = 0; m < 30; m++) { await this.append(h, Math.floor(m / per) * per * 2, raw[m]); raw[m] = null; }
+          ms.endOfStream();
+        } catch (e) { h.why = 'error'; this.plain(k); return; }
+      }
+      this.slow = false; this.ready = '';
+    } catch (e) {} finally { this.recovering = false; }
+  }
+  startMenu() {
+    var self = this; this.sharp = {};
+    this.tendT = setInterval(function () { self.tend(); }, 500);
+    if (this.v.menu) this.openLoop('menu');
+  }
+  openLoop(k) {                                          // give a loop its source: the pieces if this device can play them, else the plain file
+    var self = this, el = this.v[k];
+    if (!this.canHQ()) { el.src = el.getAttribute('data-src'); return; }
+    var h = this.sharp[k] = { have: {}, want: null, dead: false, began: false, ok: false, times: [] }, ms = h.ms = new MediaSource(), url = URL.createObjectURL(ms);
+    ms.addEventListener('sourceopen', function () { URL.revokeObjectURL(url); if (h.dead) return; try { h.sb = ms.addSourceBuffer(self.HQTYPE); ms.duration = 60; } catch (e) { self.plain(k); return; } self.fill(k); }, { once: true });
+    el.addEventListener('waiting', function () { if (h.ok && self.loopKey === k && !self.job && !el.seeking && self.inHand(k) < 0.4) self.tooSlow(k, 'ran dry'); });   // one gap is enough
+    this.swapSrc(k, url);
+  }
+  aim(k, angle) { var h = this.sharp && this.sharp[k]; if (h && !h.dead) { if (angle !== null) h.ok = false; h.want = angle === null ? null : this.mod(angle, this.cfg().SYM) / this.cfg().SPIN; this.fill(k); } }   // fetch where a change of view will land
+  nextChunk(k) {                                         // the first missing 2 s chunk within 10 s of the picture (or of where a change of view will land)
+    var h = this.sharp[k], t = h.want !== null ? h.want : this.v[k].currentTime;
+    if (h.want === null && this.loopKey !== k) return -1;
+    for (var n = 0; n < 5; n++) { var i = (Math.floor((t + 0.001) / 2) + n) % 30; if (!h.have[i]) return i; }
+    return -1;
+  }
+  async fill(k) {
+    var h = this.sharp[k], i; if (!h || h.dead || h.busy || !h.sb) return; h.busy = true;
+    var per = 30 / this.CLIPS[k].length;                 // chunks in one piece
+    try {
+      while (this.mounted !== false && (i = this.nextChunk(k)) >= 0) {
+        var p = Math.floor(i / per), pos = this.CLIPS[k][p][1], j = i % per, n = !h.began && k === 'menu' ? 2 : 1, t0 = performance.now();   // the menu starts with 4 s in hand
+        if (!h.began && j) await this.append(h, p * per * 2, await this.bytes(h, k, p, 0, pos[0]));   // a file's header has to go in first
+        var buf = await this.bytes(h, k, p, j ? pos[j] : 0, pos[j + n]); if (h.dead) return;
+        var ms = performance.now() - t0; h.times.push(Math.round(ms));
+        await this.append(h, p * per * 2, buf); h.have[i] = 1; if (n > 1) h.have[i + 1] = 1; h.began = true;
+        // 2 s of picture must arrive well within 2 s: change over while there is still some in hand
+        h.late = ms > 1500 * n ? (h.late || 0) + 1 : 0;
+        if (h.late > 1 && this.loopKey === k && !this.job) { this.tooSlow(k, 'slow'); return; }
+        if (h.have[29] && h.ms.readyState === 'open') h.ms.endOfStream();
+      }
+    } catch (e) { if (e && e.name === 'AbortError') { this.slow = true; h.why = 'slow start'; } if (!h.dead) this.plain(k); }
+    finally { h.busy = false; }
+  }
+  async bytes(h, k, p, a, b) {
+    var url = this.CLIPS[k][p][0];
+    // the very first chunk also measures the connection: too slow for the sharp clip, use the plain one
+    var stop = new AbortController(), T = h.began || k !== 'menu' ? 0 : setTimeout(function () { stop.abort(); }, h.whole ? 4000 : 2000);
+    try {
+      if (!h.whole) {
+        var r = null; try { r = await fetch(url, { headers: { Range: 'bytes=' + a + '-' + (b - 1) }, signal: stop.signal }); } catch (e) { if (e && e.name === 'AbortError') throw e; }
+        if (r && r.status === 206) return await r.arrayBuffer();
+        h.whole = {}; if (r && r.status === 200) h.whole[p] = await r.arrayBuffer();   // no partial downloads here: take whole pieces
+      }
+      if (!h.whole[p]) { var w = await fetch(url, { signal: stop.signal }); if (!w.ok) throw new Error('HTTP ' + w.status); h.whole[p] = await w.arrayBuffer(); }
+      return h.whole[p].slice(a, b);
+    } finally { clearTimeout(T); }
+  }
+  append(h, at, buf) {
+    var sb = h.sb;
+    return new Promise(function (ok, no) {
+      var bad = false, err = function () { bad = true; }, end = function () { sb.removeEventListener('updateend', end); sb.removeEventListener('error', err); if (bad) no(new Error('append')); else ok(); };
+      sb.addEventListener('updateend', end); sb.addEventListener('error', err);
+      try { sb.timestampOffset = at - 0.066666; sb.appendBuffer(buf); } catch (e) { sb.removeEventListener('updateend', end); sb.removeEventListener('error', err); no(e); }   // pieces start at 2/30 s
+    });
+  }
+  enterLoop(k, angle) {
+    if (!this.sideView()) k = 'menu';
+    var self = this, c = this.cfg(), el = this.v[k];
+    this.loopKey = k;
+    if (!el) { this.setState({ clip: k }); return; }
+    var t = this.mod(angle, c.SYM) / c.SPIN, done = function () { self.whenFrame(el, function () { if (self.loopKey === k) self.show(k); }); };
+    el.playbackRate = 1;
+    var go = function () { if (self.reduced) { el.pause(); done(); return; } var p = el.play(); if (p && p.then) p.then(done, done); else done(); };
+    if (Math.abs(el.currentTime - t) < 0.005) go(); else { el.addEventListener('seeked', go, { once: true }); try { el.currentTime = t; } catch (e) { go(); } }
+    this.aim(k, null);
+  }
+  // Practice (toStudy) or Menu
+  go(toStudy) {
+    this.loadClips();   // pressed before it was ready: start it now
+    if (this.uncover) this.uncover();
+    var k = toStudy && this.sideView() ? 'study' : 'menu';
+    if (k === this.loopKey) { this.endVeil(); return; }   // same flower (or changed your mind mid-blur): it just carries on
+    this.changeView(k);
+  }
+  endVeil() { this.job = null; if (this.state.veil) this.setState({ veil: false }); }
+  // Focus pull: blur the flower, let the other view take over behind the blur, sharpen. The blur lifts in show(), once
+  // the other clip has a picture, so on a slow connection the flower stays soft for a moment instead of going blank.
+  changeView(k) {
+    var self = this, c = this.cfg(), from = this.v[this.loopKey], el = this.v[k], a = (from ? this.angleOf(from) : 0) + c.SPIN * c.BLUR;
+    a = Math.round(a / (c.SPIN * c.KEY)) * c.SPIN * c.KEY;   // land on the nearest keyframe (at most 6 degrees off, unseen behind the blur): it shows at once
+    if (this.reduced || !el) { this.enterLoop(k, a); return; }
+    var j = this.job = { next: k };
+    this.setState({ veil: true });
+    this.aim(k, a); try { el.currentTime = this.mod(a, c.SYM) / c.SPIN; } catch (e) {}   // line it up while the blur grows
+    setTimeout(function () { if (self.job === j) { self.job = null; self.enterLoop(k, a); } }, c.BLUR * 1000);
+    clearTimeout(this.veilT); this.veilT = setTimeout(function () { if (!self.job) self.endVeil(); }, 2500);   // still loading: sharpen what is there, and change over when the other view arrives
+  }
+  fitCard(dt) {
+    var s0 = this.state, key = [s0.qi, s0.result, s0.pad, s0.hints, s0.after, s0.size, s0.formsHidden, s0.phase].join('|');
+    if (key !== this.fitKey) { if (this.fitQi !== s0.qi) { this.fitQi = s0.qi; this.fitK = 1; this.studyEl && this.studyEl.style.setProperty('--fit', '1'); } this.fitKey = key; this.fitT = 1; this.burst = true; }
+    this.fitT = (this.fitT || 0) + dt; if (this.fitT < 0.12) return; this.fitT = 0;
+    var ui = this.studyEl || (this.studyEl = document.querySelector('.studyUI')), card = ui && ui.querySelector('.card'), s = this.state;
+    if (!card || s.phase !== 'study') return;
+    if (this.tuckQi !== s.qi && (s.autoTuck || this.fitWide)) { this.fitWide = 0; this.wideW = 0; this.wideOver = 0; this.setState({ autoTuck: false }); }  // new question: start fresh
+    this.tuckQi = s.qi;
+    var k = this.fitK || 1, over = card.scrollHeight - card.clientHeight, pa = card.querySelector('.padarea');
+    // spare height: around the card, or (writing card, which fills the screen) pad height above its minimum
+    var room = card.classList.contains('writing') ? (pa ? pa.offsetHeight - 200 : 0) : (ui.clientHeight - 112) - card.offsetHeight;
+    var canTuck = !s.formsHidden && !s.autoTuck && this.noTuckQi !== s.qi;
+    // order when it doesn't fit: shrink text a little (to 88%), then fold the formulas, then shrink to 76% at most
+    var W = window.innerWidth || 1440, canWiden = !card.classList.contains('writing') && card.offsetWidth < W - 60 && (!this.wideW || card.offsetWidth > this.wideW + 4) && !(this.wideOver && over >= this.wideOver - 4 && card.offsetWidth > this.wideW + 40);
+    var floor = (canTuck || canWiden) ? 0.88 : 0.76;
+    if (over > 1 && k > floor) k = Math.max(floor, k - (over > 80 ? 0.04 : 0.02));
+    else if (over > 1 && !canTuck && canWiden) { this.wideW = card.offsetWidth; this.wideOver = over; this.fitWide = (this.fitWide || 0) + 80; this.setState({ fitTick: (s.fitTick || 0) + 1 }); }  // then widen the card
+    else if (over > 1 && canTuck) {
+      // last step on a very short screen: fold the formulas into their "Show formulas" chip
+      var f = card.querySelector('.qforms'); this.tuckGain = f ? f.offsetHeight : 80; this.setState({ autoTuck: true });
+    } else if (over <= 1 && s.autoTuck && room > (this.tuckGain || 80) + 40) this.setState({ autoTuck: false });
+    else if (over <= 1 && room > 60 && k < 1) k = Math.min(1, k + 0.02);
+    if (k !== this.fitK) { this.fitK = k; ui.style.setProperty('--fit', k.toFixed(3)); this.wake(); }   // still settling: stay awake
+    // something changed: shrink in one go, before the frame is painted, instead of step by step
+    if (this.burst) {
+      this.burst = false;
+      for (var i = 0; i < 30 && card.scrollHeight - card.clientHeight > 1 && k > 0.76; i++) {
+        k = Math.max(0.76, k - 0.02); this.fitK = k; ui.style.setProperty('--fit', k.toFixed(3));
+      }
+    }
+  }
+  // dialogs: move focus in when one opens, give it back when it closes
+  sheetFocus() {
+    var s = this.state, key = s.setup ? 'setup' : s.prog ? 'prog' : s.saveOpen ? 'save' : s.codeOpen ? 'code' : '';
+    if (key === this.openSheet) return;
+    var was = this.openSheet; this.openSheet = key;
+    if (key) {
+      if (!was) this.lastFocus = document.activeElement;
+      var self = this;
+      requestAnimationFrame(function () {
+        var sh = document.querySelector('.sheet.open'); if (!sh) return;
+        var el = sh.querySelector('[data-autofocus]') || sh.querySelector('button, input, textarea, [tabindex]:not([tabindex="-1"])');
+        if (el && self.openSheet === key) el.focus();
+      });
+    } else if (this.lastFocus && document.contains(this.lastFocus) && this.lastFocus.offsetParent !== null) { this.lastFocus.focus(); this.lastFocus = null; }
+  }
+  // once a second: 5 minutes of the page being visible, then a reminder at the next quiet moment, gone after 10 s
+  remind() {
+    if (document.visibilityState === 'hidden') return;
+    this.saveRemT = (this.saveRemT || 0) + 1;
+    var self = this, s = this.state;
+    if (this.saveRemT < 300 || s.nudge || s.saveOpen || s.codeOpen || s.setup || s.prog || this.codeNow() === this.lastCode()) return;
+    this.saveRemT = 0; this.setState({ nudge: true });
+    clearTimeout(this.nudgeT); this.nudgeT = setTimeout(function () { self.setState({ nudge: false }); }, 10000);
+  }
+  step(dt) {
+    this.sheetFocus();
+    this.fitCard(dt);
+  }
+  // light/dark switch: a circle of the other mode grows from the button, then the stage flips under it
+  toggleLight(e) {
+    var self = this; if (this.state.wipe) return;
+    var b = e && e.currentTarget, sh = b && b.closest && b.closest('.shell');
+    if (this.reduced || !sh) { var to0 = !this.state.light; this.keep('flowerLight', to0 ? '1' : '0'); this.announceLight(to0); this.setState({ light: to0 }); return; }
+    this.setState({ goLight: !this.state.light });   // the button shows where you're going straight away
+    var r = b.getBoundingClientRect(), s = sh.getBoundingClientRect();
+    var x = r.left + r.width / 2 - s.left, y = r.top + r.height / 2 - s.top;
+    var R = Math.ceil(Math.max(Math.hypot(x, y), Math.hypot(s.width - x, y), Math.hypot(x, s.height - y), Math.hypot(s.width - x, s.height - y))) + 2;
+    this.setState({ wipe: { x: x, y: y, R: R, open: false } });
+    requestAnimationFrame(function () { requestAnimationFrame(function () { self.setState({ wipe: { x: x, y: y, R: R, open: true } }); }); });
+    clearTimeout(this.wt);
+    var to = !this.state.light; this.keep('flowerLight', to ? '1' : '0'); this.announceLight(to);   // remembered, and the pad switches with it
+    this.wt = setTimeout(function () { self.setState({ light: to, wipe: null, goLight: null }); }, 920);   // flip and drop the wipe in one frame
+  }
+  // the sample question; a real drill passes each question's text here
+  // placeholder questions of different lengths (Next / Skip cycles through them; all use the demo key: 1 s right, 2 part marks)
+  // placeholder questions of every type. Demo keys: numeric 1 s (2 = part marks); MC = B; multi-part (a) 1 s, (b) 2 s; written is rubric-marked (faked as 2 / 3).
+  // ---- course data -------------------------------------------------------------------------------------------
+  // Everything course-specific lives in two files the page loads: course.json (title, sections, formula sheet,
+  // save-code course id) and questions.json (the question bank). A new course = new files; the page stays the same.
+  // In this canvas they are uploads; on a plain website use 'course.json' and 'questions.json' next to the page.
+  get DATA() { return { course: 'data/course.json', bank: 'data/questions.json' }; }
+  get TKEYS() { return ['num', 'mc', 'multi', 'written']; }
+  defaultCourse() { return {"schema": 1, "id": 42, "title": "[Course name]", "sections": ["Section 1 — [Lecture topic]", "Section 2 — [Lecture topic]", "Section 3 — [Lecture topic]"], "demoProgress": true, "formulas": [{"id": "f1", "text": "[Formula entry 1]", "src": "SHEET P.2 · EQ 3.1"}, {"id": "f2", "text": "[Formula entry 2]", "src": "SHEET P.3 · TABLE A-2"}, {"id": "f3", "text": "[Formula entry 3]", "src": "SHEET P.4 · EQ 5.6"}, {"id": "fx", "text": "[Formula: X in terms of A]", "src": "SHEET P.1 · EQ 1.2"}, {"id": "app1", "text": "[Appendix value, units]", "src": "APPENDIX P.1 · TABLE B"}, {"id": "lec1", "text": "[Relation from lecture]", "src": "LECTURE 6", "offSheet": true}]}; }
+  defaultBank() { return [{"id": "q1", "sec": 0, "type": "num", "q": "Given A = 2.0 s, find X.", "f": ["fx"], "ans": {"v": 1, "u": ["s"], "tol": 0.02, "partial": [2]}, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Step 1: pick the relation from the sheet]", "[Step 2: substitute the givens with units]", "[Step 3: solve and round to the right significant figures]"], "fin": "X = 1 s"}, {"id": "q2", "sec": 1, "type": "num", "q": "[Applied engineering situation]. Given A = 12.0 s and B = 3.0 s, find X. Give the value and unit.", "f": ["f1", "f2"], "ans": {"v": 1, "u": ["s"], "tol": 0.02, "partial": [2]}, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Step 1: pick the relation from the sheet]", "[Step 2: substitute the givens with units]", "[Step 3: solve and round to the right significant figures]"], "fin": "X = 1 s"}, {"id": "q3", "sec": 2, "type": "mc", "q": "[Applied situation]. Which statement about X is correct?", "f": ["f1"], "opts": ["[Option based on a common misconception]", "[The correct statement]", "[Option with a sign error]", "[Option with a unit slip]"], "key": 1, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Why B is right]", "[Why A, C and D are tempting but wrong]"], "fin": "Answer: B"}, {"id": "q4", "sec": 0, "type": "num", "q": "[Applied engineering situation: a component, its operating conditions and one assumption you must state]. Given A = 12.0 s, B = 3.0 s and C = 0.5 s, find X to two significant figures. Give the value and unit.", "f": ["f1", "app1"], "ans": {"v": 1, "u": ["s"], "tol": 0.02, "partial": [2]}, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Step 1: pick the relation from the sheet]", "[Step 2: substitute the givens with units]", "[Step 3: solve and round to the right significant figures]"], "fin": "X = 1.0 s"}, {"id": "q5", "sec": 1, "type": "multi", "q": "[Multi-part applied situation]. Given A = 12.0 s and B = 3.0 s:", "parts": [{"p": "Find X.", "v": 1, "u": ["s"]}, {"p": "Find Y, the time for the second stage.", "v": 2, "u": ["s"]}], "f": ["f1", "f3"], "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["(a) [Steps for X]", "(b) [Steps for Y, using X]"], "fin": "(a) X = 1 s · (b) Y = 2 s"}, {"id": "q6", "sec": 2, "type": "written", "q": "[Applied situation]. Explain why X decreases when B increases. Use the relation from the sheet in your answer.", "f": ["f2"], "rubric": ["[Rubric point 1: names the relation]", "[Rubric point 2: links B to X]", "[Rubric point 3: states the direction of change]"], "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Rubric point 1: names the relation]", "[Rubric point 2: links B to X]", "[Rubric point 3: states the direction of change]"], "fin": "3 rubric points"}, {"id": "q7", "sec": 0, "type": "num", "q": "[Longer applied situation, two or three sentences of context: what the system is, what happens over time and which effects can be ignored]. [A second sentence adding a constraint or a change part-way through, e.g. a valve closes or a load is added]. Using A = 12.0 s, B = 3.0 s, C = 0.5 s and D = 4.0 s, find X. State any assumption you make, and give the value and unit.", "f": ["f1", "f3", "lec1"], "ans": {"v": 1, "u": ["s"], "tol": 0.02, "partial": [2]}, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Step 1: pick the relation from the sheet]", "[Step 2: substitute the givens with units]", "[Step 3: solve and round to the right significant figures]"], "fin": "X = 1 s"}, {"id": "q8", "sec": 1, "type": "num", "q": "Find X (s).", "f": ["f2"], "ans": {"v": 1, "u": ["s"], "tol": 0.02, "partial": [2]}, "hints": ["[Hint 1 — a nudge]", "[Hint 2 — a bigger step, not the answer]"], "sol": ["[Step 1: pick the relation from the sheet]", "[Step 2: substitute the givens with units]", "[Step 3: solve and round to the right significant figures]"], "fin": "X = 1 s"}]; }
+  get COURSE() { return (this.state && this.state.course) || (this.dCourse || (this.dCourse = this.defaultCourse())); }
+  get BANK() { return (this.state && this.state.bank) || (this.dBank || (this.dBank = this.defaultBank())); }
+  // keep only well-formed questions; a bad entry is skipped (and reported in the console), never shown half-broken
+  cleanBank(raw, course) {
+    var keys = this.TKEYS, n = course.sections.length, bad = 0;
+    var out = (Array.isArray(raw) ? raw : []).filter(function (q) {
+      var ok = q && typeof q.q === 'string' && keys.indexOf(q.type) >= 0 && q.sec >= 0 && q.sec < n && (q.sec | 0) === q.sec;
+      if (ok && q.type === 'num') ok = q.ans && isFinite(+q.ans.v);
+      if (ok && q.type === 'mc') ok = Array.isArray(q.opts) && q.opts.length >= 2 && q.key >= 0 && q.key < q.opts.length;
+      if (ok && q.type === 'multi') ok = Array.isArray(q.parts) && q.parts.length === 2 && q.parts.every(function (p) { return p && isFinite(+p.v); });
+      if (!ok) bad++;
+      return ok;
+    });
+    if (bad) try { console.warn('Question bank: skipped ' + bad + ' malformed question(s).'); } catch (e) {}
+    return out;
+  }
+  cleanCourse(c) {
+    var d = this.defaultCourse();
+    if (!c || !Array.isArray(c.sections) || !c.sections.length) return d;
+    return { schema: 1, id: (c.id | 0) & 255, title: String(c.title || d.title), sections: c.sections.slice(0, 32).map(String), demoProgress: !!c.demoProgress, formulas: Array.isArray(c.formulas) ? c.formulas : [] };
+  }
+  loadData() {
+    var self = this, D = this.DATA, get = function (u) { return fetch(u).then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); }); };
+    var done = function (course, bank) {
+      course = self.cleanCourse(course); bank = self.cleanBank(bank, course);
+      if (!bank.length) { course = self.defaultCourse(); bank = self.defaultBank(); }
+      self.dataReady = true; if (self.SITE) document.title = course.title + ' · Practice';
+      var fresh = self.state.phase === 'menu';   // never reshuffle a question someone is already on
+      self.setState(Object.assign({ course: course, bank: bank, pr: self.loadPr(course) }, fresh ? { secs: course.sections.map(function () { return true; }), qi: bank[0].id } : {}));
+      self.seen = null;
+      self.loadFromHash();
+    };
+    Promise.all([get(D.course), get(D.bank)]).then(function (r) { done(r[0], r[1] && r[1].questions); }, function () { try { console.warn('Course data could not be loaded; using the built-in sample course.'); } catch (e) {} done(null, null); });
+  }
+  // the practice pool: the bank filtered by the sections and question types picked in Practice setup
+  pool() {
+    var s = this.state, b = this.BANK, keys = this.TKEYS;
+    if (this.cPoolB === b && this.cPoolS === s.secs && this.cPoolT === s.types) return this.cPool;
+    this.cPoolB = b; this.cPoolS = s.secs; this.cPoolT = s.types;
+    return (this.cPool = b.filter(function (q) { return s.secs[q.sec] !== false && s.types[keys.indexOf(q.type)] !== false; }));
+  }
+  get QS() { var p = this.pool(); return p.length ? p : this.BANK; }
+  fm(id) { var f = (this.COURSE.formulas || []).filter(function (x) { return x.id === id; })[0]; return f ? { f: f.text, src: (f.offSheet ? 'NOT ON THE SHEET · ' : '') + f.src } : { f: String(id), src: 'NOT FOUND IN course.json' }; }
+  get KEY() { var a = this.QI.ans || {}, u = Array.isArray(a.u) ? a.u[0] : a.u; return { v: a.v != null ? String(a.v) : '', u: u || '' }; }
+  // the current question, by id (state.qi holds the question's id)
+  bankMap() { var b = this.BANK; if (this.cMapB !== b) { var m = {}; b.forEach(function (q) { m[q.id] = q; }); this.cMapB = b; this.cMap = m; } return this.cMap; }
+  get QI() { var q = this.bankMap()[this.state.qi]; return q || this.QS[0]; }
+  // ---- choosing the next question ----------------------------------------------------------------------------
+  // 1. Slots = section x type in the practice pool, minus set-aside types (all of them if everything is set aside).
+  // 2. Weighted random slot: weak slots come up more, mastered ones still appear now and then:
+  //    weight = 0.12 + 1.1 (1 - mastery)^1.3, untried 0.5; the last 2 types served are damped when others exist.
+  // 3. Inside the slot, an unseen question at random; once all are seen, that slot starts a fresh round.
+  // Seen questions are kept per course in this browser (ids only, about 10 bytes each).
+  seenKey() { return 'flowerSeen:' + (this.COURSE.id & 255); }
+  loadSeen() { var m = {}, ok = this.bankMap(); try { (JSON.parse(localStorage.getItem(this.seenKey()) || '[]') || []).forEach(function (id) { if (ok[id]) m[id] = 1; }); } catch (e) {} this.seen = m; }
+  markSeen(q) { if (!this.seen) this.loadSeen(); this.seen[q.id] = 1; this.keep(this.seenKey(), JSON.stringify(Object.keys(this.seen))); }
+  pickNext(only) {
+    var s = this.state, keys = this.TKEYS, pr = s.pr, pool = this.pool(), cur = s.qi, self = this;
+    if (!pool.length) pool = this.BANK;
+    if (only) pool = pool.filter(function (q) { return q.type === only; });
+    if (!this.seen) this.loadSeen();
+    var group = function (skipAside) { var g = {}; pool.forEach(function (q) { var k = q.sec * 4 + keys.indexOf(q.type); if (skipAside && pr.aside[k]) return; (g[k] = g[k] || []).push(q); }); return g; };
+    var g = group(true), slots = Object.keys(g); if (!slots.length) { g = group(false); slots = Object.keys(g); }
+    var recent = this.recentTypes || [], fresh = slots.some(function (k) { return recent.indexOf(k % 4) < 0; });
+    var w = slots.map(function (k) {
+      var x = pr.a[k] === 0 ? 0.5 : 0.12 + 1.1 * Math.pow(1 - pr.m[k] / 15, 1.3);
+      return fresh && recent.indexOf(k % 4) >= 0 ? x * 0.15 : x;
+    });
+    var r = Math.random() * w.reduce(function (a, b) { return a + b; }, 0), i = 0;
+    while (i < slots.length - 1 && (r -= w[i]) > 0) i++;
+    var list = g[slots[i]], unseen = list.filter(function (q) { return !self.seen[q.id]; });
+    if (!unseen.length) { list.forEach(function (q) { delete self.seen[q.id]; }); unseen = list; }   // slot fully seen: start a fresh round
+    var cand = unseen.length > 1 ? unseen.filter(function (q) { return q.id !== cur; }) : unseen;
+    var q = cand[Math.floor(Math.random() * cand.length)];
+    this.recentTypes = recent.concat([keys.indexOf(q.type)]).slice(-2);
+    this.markSeen(q);
+    return q.id;
+  }
+  get Q() { return this.QI.q; }
+  // card width in px. Auto fit: short questions get a compact card, long ones widen so text stays at about 3–5 lines
+  cardPx(k) { if (k === 'a') { var n = this.Q.length; return Math.round(Math.min(960, Math.max(520, 360 + n * 2.6)) / 10) * 10; } return { n: 600, m: 760, w: 960 }[k] || 600; }
+  // Check (or Next once marked). An empty value is a slip, not a wrong answer: ask for it and keep focus there.
+  checkOrNext() {
+    var s = this.state, Q = this.QI, self = this;
+    if (s.result) { this.advance(); return; }
+    if (s.rubOpen) { var got = s.rub.filter(Boolean).length; this.mark({ result: got === s.rub.length ? 'good' : got ? 'part' : 'bad', rubOpen: false, rubN: got }); return; }
+    var need = function (msg, sel) { self.setState({ err: msg }); var el = document.querySelector(sel); if (el) el.focus(); };
+    // value within tol (relative, default 2%) of the key; unit one of the accepted spellings (case ignored)
+    var close = function (v, want, tol) { want = +want; return !isNaN(v) && Math.abs(v - want) <= Math.abs(want) * (tol == null ? 0.02 : tol) + 1e-12; };
+    var num = function (n, u, spec) {
+      var v = parseFloat(n), units = [].concat(spec.u || []).map(function (x) { return String(x).trim().toLowerCase(); });
+      var unitOk = !units.length || units.indexOf((u || '').trim().replace(/\s+/g, ' ').toLowerCase()) >= 0;
+      return { v: close(v, spec.v, spec.tol), u: unitOk, partial: (spec.partial || []).some(function (x) { return close(v, x, spec.tol); }) };
+    };
+    if (Q.type === 'mc') {
+      if (s.mc === '') return need('Choose an option first.', '.ansmc .opt');
+      this.mark({ result: +s.mc === Q.key ? 'good' : 'bad', err: '' }); return;
+    }
+    if (Q.type === 'multi') {
+      if (!s.numA.trim() && !s.numB.trim()) return need('Answer at least one part first.', '.ansmulti input');
+      var a = num(s.numA, s.unitA, Q.parts[0]), b = num(s.numB, s.unitB, Q.parts[1]), pa = a.v && a.u, pb = b.v && b.u;
+      this.mark({ result: pa && pb ? 'good' : (pa || pb ? 'part' : 'bad'), partA: pa, partB: pb, err: '' }); return;
+    }
+    if (Q.type === 'written') {
+      if (!s.written.trim()) return need('Write your answer first.', '.answ textarea');
+      if (this.SITE) { this.setState({ rubOpen: true, rub: this.rubric().map(function () { return false; }), err: '' }); return; }   // you mark it against the rubric
+      this.mark({ result: 'part', err: '' }); return;   // canvas: faked rubric marking, 2 of 3 points
+    }
+    if (!s.num.trim()) return need('Enter a value first.', '.ans input');
+    var r = num(s.num, s.unit, Q.ans);   // right value, wrong unit, or a listed partial answer: part marks
+    this.mark({ result: r.v && r.u ? 'good' : (r.v || r.partial ? 'part' : 'bad'), err: '' });
+  }
+
+  rubric() { var R = this.QI.rubric; return Array.isArray(R) && R.length ? R.map(String) : ['It says the same as the model answer.']; }
+  fbText() {
+    var s = this.state, T = this.QI.type;
+    if (s.selfMarked) return 'Self-marked · full marks';
+    if (T === 'written' && this.SITE) return s.result ? 'Self-marked · ' + s.rubN + ' / ' + this.rubric().length : '';
+    if (T === 'written') return { good: 'Full marks · 3 / 3 rubric points', part: 'Part marks · 2 / 3 rubric points', bad: 'No marks · 0 / 3' }[s.result] || '';
+    if (T === 'multi') return { good: 'Right · 2 / 2', part: 'Part marks · 1 / 2', bad: 'Not right · 0 / 2' }[s.result] || '';
+    return { good: 'Right · 1 / 1', part: 'Part marks · ½', bad: 'Not right · 0 / 1' }[s.result] || '';
+  }
+  // self-marks (a mark you raised yourself, with your reason), newest first, kept per course in this browser
+  marksKey() { return 'flowerMarks:' + (this.COURSE.id & 255); }
+  marks() { var k = this.marksKey(); if (this.cMarksK !== k) { this.cMarksK = k; try { var v = JSON.parse(localStorage.getItem(k) || '[]'); this.cMarks = Array.isArray(v) ? v : []; } catch (e) { this.cMarks = []; } } return this.cMarks; }
+  addMark(why) { var q = this.QI; this.cMarks = [{ q: q.q.slice(0, 90) + (q.q.length > 90 ? '…' : ''), w: why.slice(0, 300), d: Date.now() }].concat(this.marks()).slice(0, 50); this.keep(this.marksKey(), JSON.stringify(this.cMarks)); }
+  // everything Claude needs to answer a follow-up, as one message
+  askPrompt() {
+    var s = this.state, q = this.QI, L = [], mine = q.type === 'mc' ? (s.mc === '' ? '' : q.opts[+s.mc]) : q.type === 'multi' ? '(a) ' + s.numA + ' ' + s.unitA + ', (b) ' + s.numB + ' ' + s.unitB : q.type === 'written' ? s.written : s.num + ' ' + s.unit;
+    L.push('I\'m practising for ' + this.COURSE.title + '.', '', 'Question: ' + q.q);
+    if (q.opts) q.opts.forEach(function (o, i) { L.push('ABCDEFGH'[i] + '. ' + o); });
+    (q.parts || []).forEach(function (p, i) { L.push('(' + 'ab'[i] + ') ' + p.p); });
+    L.push('', 'My answer: ' + (mine.trim() || '(blank)'), 'Model answer: ' + (q.sol || []).concat([q.fin || '']).join(' '), '', s.askText.trim() || 'Explain this step by step, and where my answer went wrong if it did.');
+    return L.join('\n').slice(0, 3500);
+  }
+
+  // question history: Previous steps back through questions as you left them (answers, marks, hints, writing);
+  // Next / Skip then walks forward again to where you were before a new question is served
+  snap() { var s = this.state, o = { qi: s.qi, selfMarked: s.selfMarked }; Object.keys(this.reset()).forEach(function (k) { o[k] = s[k]; }); return o; }
+  advance(extra) {
+    this.past = this.past || []; this.fwd = this.fwd || [];
+    this.past.push(this.snap()); if (this.past.length > 15) this.past.shift();   // only the last 15 questions can be revisited
+    if (this.fwd.length) { this.setState(Object.assign(this.reset(), this.fwd.pop(), extra || {})); return; }
+    var s = this.state, again = s.repeat && s.result && s.result !== 'good' && !(extra && extra.fresh) ? this.QI.type : '';   // repeat until right: another question of this type
+    if (extra) delete extra.fresh;
+    this.setState(Object.assign(this.reset(), { selfMarked: false }, { qi: this.pickNext(again) }, extra || {}));
+    if (again) this.say('Same type again, until it\'s right.');
+  }
+  toCurrent() {                                     // jump straight back to the latest question
+    if (!this.fwd || !this.fwd.length) return;
+    var seq = [this.snap()].concat(this.fwd.slice().reverse()), last = seq.pop();
+    this.past = (this.past || []).concat(seq).slice(-15); this.fwd = [];
+    this.setState(Object.assign(this.reset(), last, { more: false }));
+  }
+  prev() {
+    if (!this.past || !this.past.length) return;
+    this.fwd = this.fwd || []; this.fwd.push(this.snap());
+    this.setState(Object.assign(this.reset(), this.past.pop(), { more: false }));
+  }
+  hideSizeSoon(ms) { var self = this; clearTimeout(this.szT); this.szT = setTimeout(function () { if (!self.dragSize) self.setState({ sizing: false }); }, ms); }
+  keep(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  // pad beside the question? "auto" = beside on wide screens
+  beside() { var p = this.state.padPos; return p === 'beside' || (p === 'auto' && (window.innerWidth || 1440) >= 1100); }
+  // Auto size: one reading size for every question, set by the screen (not by how long the question is).
+  // Long questions get a wider card instead of smaller text.
+  autoPx() {
+    var s = this.state, W = window.innerWidth || 1440, H = window.innerHeight || 900;
+    var f = Math.max(21, Math.min(32, Math.min(W * 0.019, H * 0.032)));
+    if (s.pad) f *= this.beside() ? 0.9 : 0.85;   // a little smaller while writing, to leave room for the pad
+    return Math.round(Math.max(19, f));
+  }
+  // card width: the chosen width, widened in Auto size so a long question stays within ~4 lines
+  cardWidth() {
+    var s = this.state, base = this.cardPx(s.cardW) + (this.fitWide || 0);
+    if (s.size !== 'auto') return base;
+    var need = this.Q.length * 0.47 * this.autoPx() / 4 + 80;
+    return Math.round(Math.max(base, Math.min(need, 1240, (window.innerWidth || 1440) - 48)) / 10) * 10;
+  }
+  setW(k) { try { localStorage.setItem('flowerCardW', k); } catch (e) {} this.setState({ cardW: k }); }
+
+  // ---- save codes ---------------------------------------------------------------------------------------------
+  // Crockford base 32 (no I, L, O or U), shown in groups of 4. With N = sections x 4 slots, 36 + 7N bits, rounded up
+  // to whole characters (3 sections: 120 bits = 24 characters; 6 sections: 204 bits = 41 characters):
+  //   version 4 | course 8 | per slot: mastery 4 + attempts bucket 2 | set aside 1 per slot
+  //   | settings 12 (light, dyslexia font, formulas hidden: 1 each; question size 4: 0 = Auto, 1..15 = 90..175%;
+  //     pad position x card width x high contrast 5) | CRC-12 over everything before it.
+  // A 12-bit CRC catches every error confined to 12 neighbouring bits, so every single mistyped character (5 bits)
+  // and every swap of two neighbouring characters (10 bits) is always caught. All but the version is scrambled.
+  get TYPES() { return ['Numeric with units', 'Multiple choice', 'Multi-part applied', 'Written justification']; }
+  get SECS() { return this.COURSE.sections; }
+  get NS() { return this.SECS.length * 4; }   // progress slots: sections x 4 question types
+  get SAVE() { return { VERSION: 3, COURSE: this.COURSE.id & 255, A: '0123456789ABCDEFGHJKMNPQRSTVWXYZ' }; }   // COURSE: a different number for each course site
+  demoPr(course) {
+    var c = course || this.COURSE, n = c.sections.length * 4, z = function (v) { var a = []; for (var i = 0; i < n; i++) a.push(v); return a; };
+    if (c.demoProgress && n === 12) return { m: [12, 11, 9, 6, 7, 6, 3, 0, 3, 0, 0, 0], a: [2, 2, 2, 1, 2, 2, 1, 0, 1, 0, 0, 0], aside: z(false) };   // sample numbers for the placeholder course
+    return { m: z(0), a: z(0), aside: z(false) };
+  }
+  prKey(course) { return 'flowerProgress:' + ((course || this.COURSE).id & 255); }   // progress is kept per course
+  // saved progress may come from an older build or be half-written: force every value into range
+  cleanPr(v, course) {
+    var n = (course || this.COURSE).sections.length * 4;
+    if (!v || !Array.isArray(v.m) || v.m.length !== n) return this.demoPr(course);
+    var num = function (x, hi) { x = Math.round(+x); return isFinite(x) ? Math.max(0, Math.min(hi, x)) : 0; };
+    var a = Array.isArray(v.a) ? v.a : [], s = Array.isArray(v.aside) ? v.aside : [], out = { m: [], a: [], aside: [] };
+    for (var i = 0; i < n; i++) { out.m.push(num(v.m[i], 15)); out.a.push(num(a[i], 3)); out.aside.push(s[i] === true); }
+    return out;
+  }
+  loadPr(course) { try { return this.cleanPr(JSON.parse(localStorage.getItem(this.prKey(course)) || 'null'), course); } catch (e) { return this.demoPr(course); } }
+  setPr(pr) { this.keep(this.prKey(), JSON.stringify(pr)); this.setState({ pr: pr }); }
+  mark(o) { this.setState(o); this.record(o.result); this.maybeCoach(); }
+  lastCode() { try { return localStorage.getItem('flowerLastCode') || ''; } catch (e) { return ''; } }
+  sawCode() { this.keep('flowerLastCode', this.codeNow()); }
+  saveSeen() { try { return localStorage.getItem('flowerSaveSeen') === '1'; } catch (e) { return false; } }
+  maybeCoach() { var self = this; if (this.saveSeen() || this.coachShown) return; this.coachShown = true; clearTimeout(this.coachT); this.coachT = setTimeout(function () { if (self.state.phase === 'study' && !self.saveSeen()) self.setState({ coach: true }); }, 900); }
+  record(r) {                                         // progress slot = the question's section x its type
+    var t = this.TKEYS.indexOf(this.QI.type), i = (this.QI.sec | 0) * 4 + Math.max(0, t), pr = JSON.parse(JSON.stringify(this.state.pr));
+    pr.m[i] = Math.max(0, Math.min(15, pr.m[i] + (r === 'good' ? 3 : r === 'part' ? 1 : -2))); pr.a[i] = Math.min(3, pr.a[i] + 1);
+    this.setPr(pr);
+  }
+  setKey() { var o = this.curSettings(); return [o.hc, o.light, o.dys, o.formsHidden, o.size, o.padPos, o.cardW, o.flower].join('|'); }
+  codeNow() { var k = this.setKey(); if (this.cCodePr !== this.state.pr || this.cCodeSet !== k) { this.cCodePr = this.state.pr; this.cCodeSet = k; this.cCode = this.encode(this.state.pr); } return this.cCode; }
+  statsNow() { if (this.cStatsPr !== this.state.pr) { this.cStatsPr = this.state.pr; this.cStats = this.stats(this.state.pr); } return this.cStats; }
+  stats(pr) {
+    var f = [0, 0.5, 1, 1], known = pr.m.map(function (m, i) { return m / 15 * f[pr.a[i]]; });
+    var secs = this.SECS.map(function (x, s) { return Math.round((known[s * 4] + known[s * 4 + 1] + known[s * 4 + 2] + known[s * 4 + 3]) / 4 * 100); });
+    var mastered = 0, none = 0; pr.m.forEach(function (m, i) { if (pr.a[i] === 0) none++; else if (m >= 14 && pr.a[i] >= 2) mastered++; });
+    var sum = secs.reduce(function (a, b) { return a + b; }, 0);
+    return { secs: secs, course: Math.round(sum / Math.max(1, secs.length)), mastered: mastered, none: none, progress: pr.m.length - mastered - none };
+  }
+  get PADS() { return ['auto', 'below', 'beside']; }
+  get WIDTHS() { return ['n', 'm', 'w', 'a']; }
+  curSettings() { var s = this.state; return { hc: !!s.hc, light: !!s.light, dys: !!s.dys, formsHidden: !!s.formsHidden, size: s.size, padPos: s.padPos, cardW: s.cardW, flower: s.flower }; }
+  packSettings(o) {
+    var sz = o.size === 'auto' ? 0 : Math.max(1, Math.min(15, Math.round((Math.max(90, Math.min(175, +o.size || 100)) - 90) / 85 * 14) + 1));
+    var combo = (o.hc ? 12 : 0) + Math.max(0, this.PADS.indexOf(o.padPos)) * 4 + Math.max(0, this.WIDTHS.indexOf(o.cardW));
+    return { light: o.light ? 1 : 0, dys: o.dys ? 1 : 0, forms: o.formsHidden ? 1 : 0, size: sz, combo: combo };
+  }
+  unpackSettings(b) {
+    var hc = b.combo >= 12, combo = Math.min(11, b.combo % 12);
+    return { hc: hc, light: !!b.light, dys: !!b.dys, formsHidden: !!b.forms, size: b.size === 0 ? 'auto' : Math.round(90 + (b.size - 1) * 85 / 14), padPos: this.PADS[Math.floor(combo / 4)], cardW: this.WIDTHS[combo % 4] };
+  }
+  applySettings(o) {
+    this.keep('flowerLight', o.light ? '1' : '0'); this.keep('flowerDys', o.dys ? '1' : '0'); this.keep('flowerFormsHidden', o.formsHidden ? '1' : '0');
+    this.keep('flowerQSize', o.size); this.keep('flowerPadPos', o.padPos); this.keep('flowerCardW', o.cardW); this.keep('flowerContrast', o.hc ? '1' : '0');
+    this.setFlower(o.flower === 'same' ? 'same' : 'side');
+    if (o.light !== !!this.state.light) this.announceLight(o.light);
+    this.setState({ hc: o.hc, light: o.light, dys: o.dys, formsHidden: o.formsHidden, size: o.size, padPos: o.padPos, cardW: o.cardW });
+  }
+  crc12(bits) {                                       // CRC-12, polynomial x^12+x^11+x^3+x^2+x+1 (0x80F)
+    var r = 0;
+    for (var i = 0; i < bits.length; i++) { var top = ((r >> 11) & 1) ^ bits[i]; r = (r << 1) & 0xFFF; if (top) r ^= 0x80F; }
+    return r;
+  }
+  stream(n) { var x = 0x2f6b1d3, out = []; for (var i = 0; i < n; i++) { x = (Math.imul(x, 1103515245) + 12345) >>> 0; out.push((x >>> 16) & 1); } return out; }
+  encode(pr, set) {
+    var c = this.SAVE, bits = [], put = function (v, w) { for (var k = w - 1; k >= 0; k--) bits.push((v >> k) & 1); };
+    put(c.VERSION + ((set || this.curSettings()).flower === 'same' ? 1 : 0), 4); put(c.COURSE, 8);   // 3 = side view, 4 = same flower: the same format, so the code gets no longer
+    var N = this.NS;
+    for (var i = 0; i < N; i++) { put(pr.m[i] | 0, 4); put(pr.a[i] | 0, 2); }
+    for (i = 0; i < N; i++) put(pr.aside[i] ? 1 : 0, 1);
+    var st = this.packSettings(set || this.curSettings()); put(st.light, 1); put(st.dys, 1); put(st.forms, 1); put(st.size, 4); put(st.combo, 5);
+    put(this.crc12(bits), 12);
+    while (bits.length % 5) bits.push(0);
+    var L = bits.length, ks = this.stream(L - 4); for (i = 4; i < L; i++) bits[i] ^= ks[i - 4];   // scramble all but the version, so codes don't look patterned
+    var s = ''; for (i = 0; i < L; i += 5) s += c.A[(bits[i] << 4) | (bits[i + 1] << 3) | (bits[i + 2] << 2) | (bits[i + 3] << 1) | bits[i + 4]];
+    return s.match(/.{1,4}/g).join('-');
+  }
+  decode(str) {
+    var c = this.SAVE, raw = (str || '').toUpperCase().replace(/[\s\-]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    if (!raw) return { err: 'Type or paste your save code.' };
+    for (var i = 0; i < raw.length; i++) if (c.A.indexOf(raw[i]) < 0) return { err: '“' + raw[i] + '” isn\'t used in save codes. Check that character.' };
+    var N = this.NS, B = 36 + 7 * N, chars = Math.ceil(B / 5);
+    if (raw.length !== chars) return { err: 'A save code for this course has ' + chars + ' letters and numbers. This one has ' + raw.length + '.' };
+    var bits = []; for (i = 0; i < chars; i++) { var v = c.A.indexOf(raw[i]); for (var k = 4; k >= 0; k--) bits.push((v >> k) & 1); }
+    var ver = (bits[0] << 3) | (bits[1] << 2) | (bits[2] << 1) | bits[3];
+    var L = chars * 5, ks = this.stream(L - 4); for (i = 4; i < L; i++) bits[i] ^= ks[i - 4];
+    var crc = 0; for (i = B - 12; i < B; i++) crc = (crc << 1) | bits[i];
+    var padOk = true; for (i = B; i < L; i++) if (bits[i]) padOk = false;
+    if (!padOk || crc !== this.crc12(bits.slice(0, B - 12))) return { err: 'That code doesn\'t look right. Check for a mistyped character.' };
+    if (ver > c.VERSION + 1) return { err: 'This code is from a newer version of the drill. Open the latest version and try again.' };
+    if (ver < c.VERSION) return { err: 'This code is from an older test version of the drill and can\'t be loaded.' };
+    var pos = 4, get = function (w) { var v = 0; for (var k = 0; k < w; k++) v = (v << 1) | bits[pos++]; return v; };
+    var course = get(8), pr = { m: [], a: [], aside: [] };
+    for (i = 0; i < N; i++) { pr.m.push(get(4)); pr.a.push(get(2)); }
+    for (i = 0; i < N; i++) pr.aside.push(get(1) === 1);
+    var set = this.unpackSettings({ light: get(1), dys: get(1), forms: get(1), size: get(4), combo: get(5) }); set.flower = ver > c.VERSION ? 'same' : 'side';
+    if (course !== c.COURSE) return { err: 'This code is for a different course.' };
+    return { pr: pr, set: set };
+  }
+  linkFor(code) { var base = (location.href || '').split('#')[0]; if (!/^https?:/.test(base)) base = 'https://your-course-site.example/';   // the canvas preview has no real address
+    return base + '#save=' + code.replace(/-/g, ''); }
+  qr(text) {                                           // QR as one SVG path, 4-module quiet zone
+    try {
+      if (typeof qrcode !== 'function') return null;
+      var q = qrcode(0, 'M'); q.addData(text); q.make();
+      var n = q.getModuleCount(), d = '';
+      for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) d += 'M' + (c + 4) + ' ' + (r + 4) + 'h1v1h-1z';
+      return { box: '0 0 ' + (n + 8) + ' ' + (n + 8), d: d };
+    } catch (e) { return null; }
+  }
+  copyText(text, msg) {
+    var self = this, done = function () { self.say(msg); }, fail = function () { self.say('Couldn\'t copy. Select the code and copy it yourself.'); };
+    try { navigator.clipboard.writeText(text).then(done, fail); } catch (e) { fail(); }
+  }
+  tryLoad(code, withSettings) {
+    var r = this.decode(code);
+    if (r.err) { this.setState({ codeErr: r.err }); return false; }
+    this.undo = { pr: this.state.pr, set: this.curSettings() };
+    this.keep('flowerProgressPrev', JSON.stringify(this.undo));
+    this.setPr(r.pr); this.setState({ codeOpen: false, codeErr: '', codeIn: '' });
+    if (withSettings) this.applySettings(r.set);
+    this.say('Progress and settings loaded: ' + this.stats(r.pr).course + '% course mastery.', 'undo');
+    return true;
+  }
+  undoLoad() {
+    if (!this.undo) return;
+    var u = this.undo; this.undo = null;
+    this.setPr(this.cleanPr(u.pr)); this.applySettings(u.set);
+    this.say('Back to the progress you had before.');
+  }
+  loadFromHash() {
+    try {
+      var mh = /[#&]save=([0-9A-Za-z\-]+)/.exec(location.hash || ''); if (!mh) return;
+      if (!this.tryLoad(mh[1], true)) this.setState({ codeOpen: true, codeIn: (mh[1].toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, Math.ceil((36 + 7 * this.NS) / 5)).match(/.{1,4}/g) || []).join('-') });
+      history.replaceState(null, '', location.href.split('#')[0]);
+    } catch (e) {}
+  }
+  say(msg, act) { var self = this; clearTimeout(this.t2); this.setState({ toast: msg, toastAct: act || '' }); this.t2 = setTimeout(function () { self.setState({ toast: '', toastAct: '' }); }, act ? 8000 : 2400); }
+  reset() { return { err: '', result: '', num: '', unit: '', mc: '', numA: '', unitA: '', numB: '', unitB: '', partA: false, partB: false, written: '', rub: [], rubOpen: false, rubN: 0, after: null, appealText: '', appealMsg: '', askText: '', chat: [], hints: 0, strokes: [], hist: [] }; }
+  pt(e) { var r = this.padRect || e.currentTarget.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }   // padRect: measured once, when the pen goes down
+  // ---- ink ----------------------------------------------------------------------------------------------------
+  // Finished strokes are one path, rebuilt only when the list of strokes changes (each stroke's text is kept too).
+  // The stroke being drawn goes straight into its own path, once per frame, so writing never re-renders the page
+  // and doesn't slow down as the page fills up.
+  strokeD(st) {
+    var m = this.dMap || (this.dMap = new WeakMap()), d = m.get(st);
+    if (d == null) { d = st.map(function (p, i) { return (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ') + (st.length === 1 ? ' l0.1 0' : ''); m.set(st, d); }
+    return d;
+  }
+  inkPath() {
+    var s = this.state.strokes, self = this;
+    if (this.inkFor !== s) { this.inkFor = s; this.inkStr = s.map(function (st) { return self.strokeD(st); }).join(' ') || 'M0 0'; }
+    return this.inkStr;
+  }
+  liveStart(svg, p) { this.cur = [p]; this.liveEl = svg.querySelector('.live'); this.liveD = 'M' + p[0].toFixed(1) + ' ' + p[1].toFixed(1); this.liveDraw(); }
+  liveAdd(p) { this.cur.push(p); this.liveD += ' L' + p[0].toFixed(1) + ' ' + p[1].toFixed(1); this.liveDraw(); }
+  liveDraw() {
+    var self = this; if (this.liveRaf) return;
+    this.liveRaf = requestAnimationFrame(function () { self.liveRaf = 0; if (self.liveEl) self.liveEl.setAttribute('d', self.liveD + (self.cur && self.cur.length === 1 ? ' l0.1 0' : '')); });
+  }
+  // the live copy is wiped two frames later, once the finished stroke is on the page, so ink never blinks
+  liveEnd() { var self = this; this.cur = null; requestAnimationFrame(function () { requestAnimationFrame(function () { if (!self.cur) { self.liveD = 'M0 0'; self.liveDraw(); } }); }); }
+  eraseAt(p) {
+    var keep = this.state.strokes.filter(function (st) { return !st.some(function (q) { return Math.abs(q[0] - p[0]) < 12 && Math.abs(q[1] - p[1]) < 12; }); });
+    if (keep.length !== this.state.strokes.length) this.setState({ hist: this.state.hist.concat([this.state.strokes]).slice(-100), strokes: keep });
+  }
+  renderVals() {
+    var self = this, s = this.state;
+    this.wake();
+    if (s.result !== this.sentResult) { this.sentResult = s.result; this.announce(s.result); }   // the pad's flower follows this flower's colour
+    var st = this.statsNow(), code = this.codeNow();
+    if (s.saveOpen && code !== this.qrFor) { this.qrFor = code; this.qrData = this.qr(this.linkFor(code)); }
+    var qr = this.PREVIEW && this.SITE ? null : this.qrData, site = this.SITE;
+    this.padPush();
+    return {
+      siteOnly: site ? '' : 'display: none', aiOnly: site ? 'display: none' : '', popStyle: site && self.PREVIEW ? 'display: none' : '', linkStyle: site && self.PREVIEW ? 'display: none' : '',
+      checkLabel: s.rubOpen ? 'Save mark' : 'Check', rubStyle: s.rubOpen ? '' : 'display: none', demoTag: self.COURSE.demoProgress ? 'DEMO DATA' : '',
+      rubList: s.rubOpen ? self.rubric().map(function (t, i) { return { k: String(i), t: t, on: s.rub[i] ? 'true' : 'false', m: s.rub[i] ? '✓' : '', cls: 'b opt' + (s.rub[i] ? ' on' : '') }; }) : [],
+      togRub: function (e) { var i = +e.currentTarget.getAttribute('data-k'), a = self.state.rub.slice(); a[i] = !a[i]; self.setState({ rub: a }); },
+      appealT: site ? 'Change this mark' : 'Appeal this mark', appealBtn: site ? 'Change mark' : 'Appeal', selfCls: site ? 'b' : 'b t',
+      appealNote: site ? 'This was checked against the answer key. If your answer is right in another form, say why and give yourself the marks.' : 'Say why your answer deserves more. Claude re-solves the question and can raise the mark, never lower it.',
+      askHref: s.after === 'ask' ? 'https://claude.ai/new?q=' + encodeURIComponent(self.askPrompt()) : '#', copyAsk: function () { self.copyText(self.askPrompt(), 'Question copied. Paste it into Claude.'); },
+      marksT: site ? 'MARKS YOU CHANGED' : 'APPEALS AND SELF-MARKS', marksNone: self.marks().length ? 'display: none' : '', markRows: s.prog ? self.marks().map(function (m) { return { t: m.q, w: m.w, d: new Date(m.d).toLocaleDateString() }; }) : [],
+      phase: s.phase, veilClass: s.veil ? 'veil' : '', sameClass: s.flower === 'same' && !self.isPhone() ? 'same' : '', flwOff: self.isPhone() ? 'off' : '',
+      flSide: function () { self.setFlower('side'); }, flSame: function () { self.setFlower('same'); }, flSideOn: s.flower === 'same' ? 'false' : 'true', flSameOn: s.flower === 'same' ? 'true' : 'false',
+      flSideClass: 'b t' + (s.flower === 'same' ? '' : ' on'), flSameClass: 'b t' + (s.flower === 'same' ? ' on' : ''),
+      lightClass: s.light ? 'light' : '', lightPressed: (s.goLight != null ? s.goLight : s.light) ? 'true' : 'false', lightLabel: (s.goLight != null ? s.goLight : s.light) ? 'Dark mode' : 'Light mode',
+      toggleLight: function (e) { self.toggleLight(e); },
+      wipeStyle: s.wipe ? 'clip-path: circle(' + (s.wipe.open ? s.wipe.R : 0) + 'px at ' + s.wipe.x.toFixed(0) + 'px ' + s.wipe.y.toFixed(0) + 'px)' + (s.wipe.open ? '' : '; transition: none') : 'display: none', result: s.result, clipClass: 'c-' + s.clip, underClass: s.under ? 'u-' + s.under : '',
+ num: s.num, unit: s.unit,
+      // width in monospace characters: the larger of the expected answer, what's typed, and the placeholder, plus room for the caret
+      numW: 'width: calc(' + (Math.max(self.KEY.v.length, s.num.length, 5) + 1) + 'ch + 30px)',
+      unitW: 'width: calc(' + (Math.max(self.KEY.u.length, s.unit.length, 4) + 1) + 'ch + 30px)',
+      setNum: function (e) { if (e.target.value !== self.state.num) self.setState({ num: e.target.value, err: '' }); },
+      err: s.err || ' ', errStyle: s.err ? '' : 'display: none', numInvalid: s.err ? 'true' : 'false',
+      setUnit: function (e) { if (e.target.value !== self.state.unit) self.setState({ unit: e.target.value }); },
+      primaryLabel: s.result ? 'Next question' : 'Check',
+      primary: function () { self.checkOrNext(); },
+      // full screen for the whole page; the label follows the real state (Esc or the browser's own exit too)
+      savepopCls: s.tools ? 'under' : '',
+      fsLabel: self.isFs ? 'Exit full screen' : 'Full screen', fsTip: self.isFs ? 'Exit full screen' : 'Full screen', fsPressed: self.isFs ? 'true' : 'false',
+      fsPath: self.isFs ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+      full: function () {
+        self.setState({ more: false, tools: false });
+        var el = document.documentElement, blocked = function () { self.say('Full screen was blocked here. Open the drill in its own browser tab, or press F11.'); };
+        try { if (document.fullscreenElement) document.exitFullscreen(); else if (el.requestFullscreen) { var p = el.requestFullscreen(); if (p && p.catch) p.catch(blocked); } else blocked(); } catch (err) { blocked(); }
+      },
+      next: function () { self.advance(); },
+      prev: function () { self.prev(); },
+      toCurrent: function () { self.toCurrent(); },
+      revStyle: self.fwd && self.fwd.length && s.phase === 'study' ? '' : 'display: none', revBack: self.fwd ? self.fwd.length : 0,
+      prevStyle: self.past && self.past.length ? '' : 'display: none', restCls: self.past && self.past.length ? 'hasprev' : '',
+      skipLabel: self.fwd && self.fwd.length ? 'Next' : 'Skip',
+
+      gotIt: function () { (function () { var t = ['num', 'mc', 'multi', 'written'].indexOf(self.QI.type), pr = JSON.parse(JSON.stringify(self.state.pr)); pr.aside[(self.QI.sec | 0) * 4 + Math.max(0, t)] = true; self.setPr(pr); })(); var n = { num: 'Numeric with units', mc: 'Multiple choice', multi: 'Multi-part applied', written: 'Written justification' }[self.QI.type]; self.advance({ more: false, fresh: true }); self.say(n + ' set aside. Next question.'); },
+      hintList: (self.QI.hints || []).slice(0, s.hints).map(function (x, i) { return { label: 'HINT ' + (i + 1), text: x }; }),
+      qText: self.Q,
+      qformsStyle: (s.formsHidden || s.autoTuck) ? 'display: none' : '', qfShowStyle: (s.formsHidden || s.autoTuck) ? '' : 'display: none', qfCount: String((self.QI.f || []).length),
+      formsToggle: function () { if (self.state.autoTuck) { self.noTuckQi = self.state.qi; self.setState({ autoTuck: false }); return; } var v = !self.state.formsHidden; self.keep('flowerFormsHidden', v ? '1' : '0'); self.setState({ formsHidden: v }); },
+      locked: !!s.result || s.rubOpen,
+      ctrlHint: s.result || s.rubOpen ? 'display: none' : 'font-size: 11px',
+      ansNumStyle: self.QI.type === 'num' ? '' : 'display: none', ansMcStyle: self.QI.type === 'mc' ? '' : 'display: none',
+      ansMultiStyle: self.QI.type === 'multi' ? '' : 'display: none', ansWStyle: self.QI.type === 'written' ? '' : 'display: none',
+      mcOpts: (self.QI.opts || []).map(function (o, i) {
+        var on = s.mc !== '' && +s.mc === i, cls = 'b opt' + (on ? ' on' : '');
+        if (s.result && i === self.QI.key) cls += ' right'; else if (s.result && on) cls += ' wrong';
+        return { k: String(i), L: 'ABCD'[i], t: o, on: on ? 'true' : 'false', cls: cls };
+      }),
+      pickMc: function (e) { if (self.state.result) return; self.setState({ mc: e.currentTarget.getAttribute('data-k'), err: '' }); },
+      partAText: ((self.QI.parts || [])[0] || {}).p || '', partBText: ((self.QI.parts || [])[1] || {}).p || '',
+      numA: s.numA, unitA: s.unitA, numB: s.numB, unitB: s.unitB,
+      setNumA: function (e) { self.setState({ numA: e.target.value, err: '' }); }, setUnitA: function (e) { self.setState({ unitA: e.target.value }); },
+      setNumB: function (e) { self.setState({ numB: e.target.value, err: '' }); }, setUnitB: function (e) { self.setState({ unitB: e.target.value }); },
+      numAW: 'width: calc(' + (Math.max(5, s.numA.length) + 1) + 'ch + 30px)', unitAW: 'width: calc(' + (Math.max(4, s.unitA.length) + 1) + 'ch + 30px)',
+      numBW: 'width: calc(' + (Math.max(5, s.numB.length) + 1) + 'ch + 30px)', unitBW: 'width: calc(' + (Math.max(4, s.unitB.length) + 1) + 'ch + 30px)',
+      markA: s.result ? (s.partA ? '✓' : '✕') : '', markB: s.result ? (s.partB ? '✓' : '✕') : '',
+      markACls: s.partA ? 'ok' : 'no', markBCls: s.partB ? 'ok' : 'no',
+      written: s.written, setWritten: function (e) { self.setState({ written: e.target.value, err: '' }); },
+      ansOpen: s.after === 'ans' ? 'true' : 'false', appealOpen: s.after === 'appeal' ? 'true' : 'false', askOpen: s.after === 'ask' ? 'true' : 'false',
+      ansBtnCls: 'b' + (s.after === 'ans' ? ' on' : ''), appealBtnCls: 'b' + (s.after === 'appeal' ? ' on' : ''), askBtnCls: 'b' + (s.after === 'ask' ? ' on' : ''),
+      appealBtnStyle: s.result === 'good' ? 'display: none' : '',
+      showAns: function () { self.setState({ after: self.state.after === 'ans' ? null : 'ans' }); },
+      showAppeal: function () { self.setState({ after: self.state.after === 'appeal' ? null : 'appeal' }); },
+      showAsk: function () { self.setState({ after: self.state.after === 'ask' ? null : 'ask' }); },
+      afterAnsStyle: s.result && s.after === 'ans' ? '' : 'display: none',
+      afterAppealStyle: s.result && s.after === 'appeal' ? '' : 'display: none',
+      afterAskStyle: s.result && s.after === 'ask' ? '' : 'display: none',
+      solSteps: (self.QI.sol || []).map(function (x) { return { t: x }; }), solFinal: self.QI.fin || '',
+      appealText: s.appealText, setAppeal: function (e) { self.setState({ appealText: e.target.value }); },
+      appealMsg: s.appealMsg || ' ', appealMsgStyle: s.appealMsg ? '' : 'display: none',
+      sendAppeal: function () {
+        var st = self.state;
+        if (!st.appealText.trim()) { self.setState({ appealMsg: 'Write your reasoning first.' }); return; }
+        if (st.result === 'part') self.setState({ result: 'good', appealMsg: 'Appeal upheld: Claude re-solved it and raised your mark to full marks. (Faked)' });
+        else self.setState({ appealMsg: 'Appeal reviewed: the mark stays. [Claude\'s reason.] You can still mark it yourself with your reason. (Faked)' });
+      },
+      selfMark: function () {
+        var st = self.state;
+        if (!st.appealText.trim()) { self.setState({ appealMsg: 'Write a reason first: it is saved with your self-mark.' }); return; }
+        var i = (self.QI.sec | 0) * 4 + Math.max(0, self.TKEYS.indexOf(self.QI.type)), pr = JSON.parse(JSON.stringify(st.pr)); pr.m[i] = Math.min(15, pr.m[i] + (st.result === 'part' ? 2 : 5)); self.setPr(pr);   // as if it had been marked right
+        self.addMark(st.appealText.trim());
+        self.setState({ result: 'good', selfMarked: true, appealMsg: 'Full marks, by you. Your reason is saved on Progress.' });
+      },
+      askText: s.askText, setAsk: function (e) { self.setState({ askText: e.target.value }); },
+      chat: s.chat || [],
+      sendAsk: function () { var q = self.state.askText.trim(); if (!q) return; self.setState({ chat: (self.state.chat || []).concat([{ q: q, a: '[Claude\'s reply about this question, using its model answer and your working.]' }]), askText: '' }); },
+      dysCls: s.dys ? 'dys' : '', hcCls: s.hc ? 'hc' : '',
+      cardCls: [s.pad ? 'writing' : '', s.pad && self.beside() ? 'beside' : '', s.dys ? 'dys' : ''].join(' '),
+      qStyle: s.size === 'auto' ? 'font-size: calc(' + self.autoPx() + 'px * var(--fit, 1))' : '',
+      sizeVal: s.size === 'auto' ? 100 : s.size, sizeAuto: s.size === 'auto',
+      sizeLabel: s.size === 'auto' ? 'AUTO' : s.size + '%',
+      setSize: function (e) { var v = Math.max(90, Math.min(175, +e.target.value || 100)); if (v !== self.state.size) { self.keep('flowerQSize', v); self.setState({ size: v, sizing: true }); } else if (!self.state.sizing) self.setState({ sizing: true }); if (!self.dragSize) self.hideSizeSoon(1200); },
+      sizeStart: function () { self.dragSize = true; clearTimeout(self.szT); self.setState({ sizing: true }); },
+      sizeEnd: function () { self.dragSize = false; self.hideSizeSoon(700); },
+      szpvCls: s.sizing && s.size !== 'auto' ? 'on' : '',
+      szpvText: 'Given A = 12.0 s and B = 3.0 s, find X.',
+      szpvStyle: 'font-size: ' + (21 * (s.size === 'auto' ? 1 : s.size / 100)).toFixed(1) + 'px; ' + (s.dys ? "font-family: 'Atkinson Hyperlegible', Verdana, sans-serif; font-weight: 400" : "font-family: 'Source Serif 4', Georgia, serif; font-weight: 350"),
+      sizeAutoOn: s.size === 'auto' ? 'true' : 'false', sizeAutoClass: 'b t sm' + (s.size === 'auto' ? ' on' : ''),
+      sizeAutoToggle: function () { var v = self.state.size === 'auto' ? 100 : 'auto'; self.keep('flowerQSize', v); self.setState({ size: v }); },
+      posBelow: function () { self.keep('flowerPadPos', 'below'); self.setState({ padPos: 'below' }); },
+      posBeside: function () { self.keep('flowerPadPos', 'beside'); self.setState({ padPos: 'beside' }); },
+      posAuto: function () { self.keep('flowerPadPos', 'auto'); self.setState({ padPos: 'auto' }); },
+      posBelowOn: s.padPos === 'below' ? 'true' : 'false', posBesideOn: s.padPos === 'beside' ? 'true' : 'false', posAutoOn: s.padPos === 'auto' ? 'true' : 'false',
+      posBelowClass: 'b t sm' + (s.padPos === 'below' ? ' on' : ''), posBesideClass: 'b t sm' + (s.padPos === 'beside' ? ' on' : ''), posAutoClass: 'b t sm' + (s.padPos === 'auto' ? ' on' : ''),
+      dysOn: s.dys ? 'true' : 'false', dysSwClass: 'swt' + (s.dys ? ' on' : ''),
+      hcOn: s.hc ? 'true' : 'false', hcSwClass: 'swt' + (s.hc ? ' on' : ''),
+      hcToggle: function () { var v = !self.state.hc; self.keep('flowerContrast', v ? '1' : '0'); self.setState({ hc: v }); },
+      dysToggle: function () { var v = !self.state.dys; self.keep('flowerDys', v ? '1' : '0'); self.setState({ dys: v }); },
+      psetToggle: function () { self.setState({ pset: !self.state.pset }); }, psetOpen: s.pset ? 'true' : 'false', psetCls: s.pset ? 'open' : '',
+      psetBtnClass: 'b t ic tip' + (s.pset ? ' on' : ''),
+      sheetCls: s.formulas ? 'sheetopen' : '',
+      toolsToggle: function () { self.setState({ tools: !self.state.tools }); }, toolsOpen: s.tools ? 'true' : 'false', toolsCls: s.tools ? 'open' : '',
+      liveDot: (s.pad || s.formulas) && !s.tools ? '' : 'display: none',   // a dot on the folded button when the pad or sheet is open
+      qForms: (self.QI.f || []).map(function (id) { return self.fm(id); }),
+      formulasOn: s.formulas ? 'true' : 'false', sheetBtnClass: 'b t ic tip' + (s.formulas ? ' on' : ''),
+      cardStyle: 'width: min(' + self.cardWidth() + 'px, 100%); --qs: ' + (s.size === 'auto' ? Math.min(1.5, self.autoPx() / 21).toFixed(2) : (s.size / 100).toFixed(2)),
+      pvCardStyle: 'width: ' + (self.cardPx(s.pv || s.cardW) / 1440 * 100).toFixed(1) + '%',
+      pvCaption: (function () { var k = s.pv || s.cardW, w = self.cardPx(k); return k === 'a' ? 'AUTO · ' + w + ' PX FOR THIS QUESTION' : w + ' PX'; })(),
+      pvA: function () { self.setState({ pv: 'a' }); }, pvN: function () { self.setState({ pv: 'n' }); }, pvM: function () { self.setState({ pv: 'm' }); }, pvW: function () { self.setState({ pv: 'w' }); },
+      pvOff: function () { if (self.state.pv) self.setState({ pv: null }); },
+      widthA: function () { self.setW('a'); }, wAOn: s.cardW === 'a' ? 'true' : 'false', wAClass: 'b t sm' + (s.cardW === 'a' ? ' on' : ''),
+      padToggle: function () { self.setState({ pad: !self.state.pad }); }, padOn: s.pad ? 'true' : 'false', padStyle: s.pad ? '' : 'display: none',
+      padBtnClass: 'b t ic tip' + (s.pad ? ' on' : ''),
+      moreToggle: function () { self.setState({ more: !self.state.more }); }, moreOpen: s.more ? 'true' : 'false', moreStyle: s.more ? '' : 'display: none',
+      formulasToggle: function () { self.setState({ formulas: !self.state.formulas, more: false }); },
+      drawerClass: s.formulas ? 'on' : '', drawerHidden: s.formulas ? 'false' : 'true',
+      readOff: !s.strokes.length,
+      restRow: s.result ? 'display: none' : '', doneRow: s.result ? '' : 'display: none',
+      widthN: function () { self.setW('n'); }, widthM: function () { self.setW('m'); }, widthW: function () { self.setW('w'); },
+      wNOn: s.cardW === 'n' ? 'true' : 'false', wMOn: s.cardW === 'm' ? 'true' : 'false', wWOn: s.cardW === 'w' ? 'true' : 'false',
+      wNClass: 'b t sm' + (s.cardW === 'n' ? ' on' : ''), wMClass: 'b t sm' + (s.cardW === 'm' ? ' on' : ''), wWClass: 'b t sm' + (s.cardW === 'w' ? ' on' : ''),
+      hint: function () { if (self.state.hints < 2) self.setState({ hints: self.state.hints + 1 }); },
+      hintsDone: s.hints >= 2, hintsLeft: 2 - s.hints,
+      penOn: s.tool === 'pen' ? 'true' : 'false', eraserOn: s.tool === 'eraser' ? 'true' : 'false',
+      penClass: 'b t sm' + (s.tool === 'pen' ? ' on' : ''), eraserClass: 'b t sm' + (s.tool === 'eraser' ? ' on' : ''),
+      toolPen: function () { self.setState({ tool: 'pen' }); }, toolEraser: function () { self.setState({ tool: 'eraser' }); },
+      undo: function () { var h = self.state.hist; if (h.length) self.setState({ strokes: h[h.length - 1], hist: h.slice(0, -1) }); },
+      clear: function () { if (self.state.strokes.length) self.setState({ hist: self.state.hist.concat([self.state.strokes]), strokes: [] }); },
+      popout: function () {
+        self.setState({ more: false, tools: false });
+        if (site) { var w = null; try { w = window.open(location.pathname + location.search + '#pad', 'flower-pad', 'popup,width=1100,height=800'); } catch (e) {} if (w) w.focus(); else self.say('Your browser blocked the pad window. Allow pop-ups for this page and try again.'); return; }
+        self.say('Pop-out pad: opens this pad on a second screen (not in this prototype).'); },
+      read: function () { self.setState({ more: false }); if (!self.state.strokes.length) { self.say('Write your answer on the pad first.'); return; } var T = self.QI.type; if (T === 'mc') self.setState({ mc: '1' }); else if (T === 'multi') self.setState({ numA: '1', unitA: 's' }); else if (T === 'written') self.setState({ written: '[What Claude read from your writing]' }); else self.setState({ num: '1', unit: 's' }); self.say('Read your writing into the answer. Fix it if that’s wrong.'); },
+      inkD: self.inkPath(),
+      padHint: 'position: absolute; inset: 0; display: ' + (s.strokes.length || self.cur ? 'none' : 'flex') + '; align-items: center; justify-content: center; pointer-events: none; opacity: .7',
+      down: function (e) {
+        if (e.button === 2) return; self.padRect = e.currentTarget.getBoundingClientRect(); var p = self.pt(e);
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+        if (self.state.tool === 'eraser' || (e.buttons & 32)) { self.erasing = true; self.eraseAt(p); return; }
+        self.liveStart(e.currentTarget, p); if (!self.state.strokes.length) self.forceUpdate();   // first stroke: hide the "write here" hint
+      },
+      move: function (e) { if (self.cur) self.liveAdd(self.pt(e)); else if (self.erasing) self.eraseAt(self.pt(e)); },
+      up: function () { if (self.cur) { var c = self.cur; self.liveEnd(); self.setState({ hist: self.state.hist.concat([self.state.strokes]).slice(-100), strokes: self.state.strokes.concat([c]) }); } self.erasing = false; },
+      feedback: self.fbText(),
+      fbStyle: 'font-size: 13.5px; color: #fafafa',
+      start: function () {
+        var st = self.state;
+        if (st.phase === 'study') return;
+        if (!st.secs.some(Boolean) || !st.types.some(Boolean)) { self.setState({ setupErr: 'Pick at least one section and one question type.' }); return; }
+        if (!self.pool().length) { self.setState({ setupErr: 'No questions match that choice yet. Pick more sections or types.' }); return; }
+        self.past = []; self.fwd = [];
+        self.recentTypes = [];
+        self.setState({ qi: self.pickNext(), phase: 'study', nav: false, set: false, setup: false, prog: false, formulas: false, setupErr: '' }); self.go(true);
+      },
+      openSetup: function () { self.setState({ setup: true, prog: false, nav: false, set: false, setupErr: '' }); },
+      nudgeCls: (s.nudge ? 'on' : '') + (self.fwd && self.fwd.length && s.phase === 'study' ? ' low' : ''), nudgeHidden: s.nudge ? 'false' : 'true', nudgeTab: s.nudge ? '0' : '-1',
+      nudgeShow: function () { clearTimeout(self.nudgeT); self.saveRemT = 0; self.keep('flowerSaveSeen', '1'); self.sawCode(); self.setState({ nudge: false, saveOpen: true, nav: false, set: false, more: false, tools: false }); },
+      nudgeClose: function () { clearTimeout(self.nudgeT); self.setState({ nudge: false }); },
+      openSave: function () { self.saveRemT = 0; self.keep('flowerSaveSeen', '1'); self.sawCode(); self.setState({ saveOpen: true, coach: false, nav: false, set: false, tools: false }); },
+      coachCls: s.coach && s.phase === 'study' ? 'on' : '', coachClose: function () { self.keep('flowerSaveSeen', '1'); self.setState({ coach: false }); },
+      openCode: function () { self.setState({ codeOpen: true, codeErr: '', nav: false, set: false }); },
+      saveCls: s.saveOpen ? 'open' : '', codeCls: s.codeOpen ? 'open' : '',
+      saveCode: code, codeSpoken: 'Save code: ' + code.split('').join(' '),
+      qrBox: qr ? qr.box : '0 0 1 1', qrPath: qr ? qr.d : '', qrStyle: qr ? '' : 'display: none',
+      copyCode: function () { self.sawCode(); self.copyText(code, 'Save code copied.'); },
+      copyLink: function () { self.sawCode(); self.copyText(self.linkFor(code), 'Link copied. Opening it loads this progress.'); },
+      codeIn: s.codeIn, codeErr: s.codeErr || ' ', codeErrStyle: s.codeErr ? '' : 'display: none', codeBad: s.codeErr ? 'true' : 'false',
+      setCodeIn: function (e) { var v = e.target.value.toUpperCase().replace(/[^0-9A-Z]/g, '').slice(0, Math.ceil((36 + 7 * self.NS) / 5)); self.setState({ codeIn: (v.match(/.{1,4}/g) || []).join('-'), codeErr: '' }); },
+      codeKey: function (e) { if (e.key === 'Enter') { e.preventDefault(); self.tryLoad(self.state.codeIn, true); } },
+      loadCode: function () { self.tryLoad(self.state.codeIn, true); },
+      courseP: st.course + '%', courseW: 'width: ' + st.course + '%', courseN: st.course, courseText: 'Mastery ' + st.course + '%', courseLbl: 'left: clamp(60px, ' + st.course + '%, calc(100% - 60px))',
+      countsLine: st.mastered + ' MASTERED · ' + st.progress + ' IN PROGRESS · ' + st.none + ' NOT STARTED',
+      asideList: s.pr.aside.map(function (on, i) { return on ? { k: String(i), t: self.TYPES[i % 4] + ' · ' + self.SECS[Math.floor(i / 4)].split(' — ')[0] } : null; }).filter(Boolean),
+      asideNoneStyle: s.pr.aside.some(Boolean) ? 'display: none' : '',
+      bringBack: function (e) { var i = +e.currentTarget.getAttribute('data-k'), pr = JSON.parse(JSON.stringify(self.state.pr)); pr.aside[i] = false; self.setPr(pr); },
+      openProgress: function () { self.setState({ prog: true, setup: false, nav: false, set: false }); },
+      openSheetMenu: function () { self.setState({ formulas: true, nav: false }); },
+      closeSheets: function () { self.setState({ setup: false, prog: false, saveOpen: false, codeOpen: false, codeErr: '' }); },
+      scrimCls: s.setup || s.prog || s.saveOpen || s.codeOpen ? 'open' : '', setupCls: s.setup ? 'open' : '', progCls: s.prog ? 'open' : '',
+      secList: self.SECS.map(function (x, i) { return { k: String(i), t: x, on: s.secs[i] ? 'true' : 'false', cls: 'b t sm chip' + (s.secs[i] ? ' on' : '') }; }),
+      typeList: ['Numeric with units', 'Multiple choice', 'Multi-part applied', 'Written justification'].map(function (x, i) { return { k: String(i), t: x, on: s.types[i] ? 'true' : 'false', cls: 'b t sm chip' + (s.types[i] ? ' on' : '') }; }),
+      togSec: function (e) { var i = +e.currentTarget.getAttribute('data-k'), a = self.state.secs.slice(); a[i] = !a[i]; self.setState({ secs: a, setupErr: '' }); },
+      togType: function (e) { var i = +e.currentTarget.getAttribute('data-k'), a = self.state.types.slice(); a[i] = !a[i]; self.setState({ types: a, setupErr: '' }); },
+      togRepeat: function () { self.setState({ repeat: !self.state.repeat }); }, repeatOn: s.repeat ? 'true' : 'false', repeatSwCls: 'swt' + (s.repeat ? ' on' : ''),
+      setupErr: s.setupErr || ' ', setupErrStyle: s.setupErr ? 'margin: 0' : 'display: none',
+      progRows: self.SECS.map(function (n, i) { return { t: n, w: 'width: ' + st.secs[i] + '%', p: st.secs[i] + '%', k: String(i) }; }),
+      practiseSec: function (e) { var i = +e.currentTarget.getAttribute('data-k'); self.setState({ prog: false, setup: true, setupErr: '', secs: self.SECS.map(function (x, n) { return n === i; }) }); },   // setup opens with just this section picked
+      back: function () { if (self.state.phase === 'menu') return; self.setState({ phase: 'menu', result: '', more: false, formulas: false, tools: false }); self.go(false); self.setState({ coach: false }); },
+      soon: function () { self.setState({ nav: false, set: false }); self.say('Placeholder — only Practice is wired up.'); },
+      toggleNav: function () { self.setState({ nav: !self.state.nav, set: false }); },
+      toggleSet: function () { self.setState({ set: !self.state.set, nav: false }); },
+      navOpen: s.nav ? 'true' : 'false', setOpen: s.set ? 'true' : 'false',
+      navCls: s.nav ? 'open' : '', setCls: s.set ? 'open' : '',
+      courseTitle: self.COURSE.title, codePh: (function () { var c = Math.ceil((36 + 7 * self.NS) / 5), x = ''; for (var i = 0; i < c; i++) x += 'X'; return x.match(/.{1,4}/g).join('-'); })(),
+      sheetOn: (self.COURSE.formulas || []).filter(function (f) { return !f.offSheet; }).map(function (f) { return { f: f.text, src: f.src }; }),
+      sheetOff: (self.COURSE.formulas || []).filter(function (f) { return f.offSheet; }).map(function (f) { return { f: f.text, src: f.src }; }),
+      sheetOffStyle: (self.COURSE.formulas || []).some(function (f) { return f.offSheet; }) ? '' : 'display: none',
+      toastClass: (s.toast ? 'on' : '') + (s.toastAct ? ' act' : ''), toastText: s.toast || ' ',
+      toastUndoStyle: s.toastAct === 'undo' ? '' : 'display: none', toastUndoTab: s.toastAct === 'undo' ? '0' : '-1',
+      toastUndo: function () { clearTimeout(self.t2); self.setState({ toast: '', toastAct: '' }); self.undoLoad(); }
+    };
+  }
+}
+Component.prototype.render = function () { const $v = this.renderVals(); return [$h("div", { "class": "shell", "style": "position: relative" }, $h("div", { "class": "stage " + $v.phase + " " + $v.lightClass + " " + $v.result + " " + $v.dysCls + " " + $v.hcCls }, $h("div", { "class": "bgv " + $v.clipClass + " " + $v.underClass + " " + $v.veilClass + " " + $v.sameClass, "aria-hidden": "true" }, $h("video", { "class": "menu", "data-src": "media/menu-small.mp4", "poster": "media/menu.jpg", "loop": true, "playsinline": true, "preload": "auto" }), $h("video", { "class": "study", "data-src": "media/study-small.mp4", "poster": "media/study.jpg", "loop": true, "playsinline": true, "preload": "metadata" })), $h("div", { "class": "menuUI" }, $h("div", { "class": "mtop" }, $h("div", { "class": "pop" }, $h("button", { "onclick": $v.toggleNav, "aria-expanded": $v.navOpen, "aria-haspopup": "menu", "aria-label": "Progress and formula sheet", "class": "b ic glass" }, $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "aria-hidden": "true" }, $h("rect", { "x": "4.5", "y": "3.5", "width": "15", "height": "17", "rx": "2.5" }), $h("path", { "d": "M8.5 9h7M8.5 12.5h7M8.5 16h4.5" }))), $h("div", { "role": "menu", "aria-label": "Progress and formula sheet", "class": "glass dd " + $v.navCls }, $h("button", { "role": "menuitem", "onclick": $v.openProgress, "class": "b t" }, "Progress"), $h("button", { "role": "menuitem", "onclick": $v.openSheetMenu, "class": "b t" }, "Formula sheet"), $h("button", { "role": "menuitem", "onclick": $v.openSave, "class": "b t" }, "Save progress"))), $h("div", { "class": "ctitle" }, $h("h1", { "class": "cname" }, $v.courseTitle)), $h("div", { "class": "pop" }, $h("button", { "onclick": $v.toggleSet, "aria-expanded": $v.setOpen, "aria-haspopup": "true", "aria-label": "Settings", "class": "b ic glass" }, $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("circle", { "cx": "12", "cy": "12", "r": "3" }), $h("path", { "d": "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" }))), $h("div", { "role": "group", "aria-label": "Settings", "class": "glass dd r setdd " + $v.setCls }, $h("span", { "class": "mono mut", "style": "padding: 6px 10px 2px" }, "SETTINGS"), $h("button", { "onclick": $v.toggleLight, "aria-pressed": $v.lightPressed, "class": "b t modeb" }, $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "aria-hidden": "true" }, $h("circle", { "cx": "12", "cy": "12", "r": "4.5" }), $h("path", { "d": "M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8" })), " " + $v.lightLabel + " "), $h("button", { "onclick": $v.full, "aria-pressed": $v.fsPressed, "class": "b t fsb" }, $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.8", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("path", { "d": $v.fsPath })), $v.fsLabel), $h("span", { "class": "grp hd" }, "Reading"), $h("span", { "class": "mono mut sh" }, "QUESTION SIZE"), $h("div", { "class": "szrow" }, $h("span", { "aria-hidden": "true", "style": "font-size: 12px" }, "A"), $h("input", { "type": "range", "min": "90", "max": "175", "step": "5", "value": $v.sizeVal, "oninput": $v.setSize, "onchange": $v.setSize, "onpointerdown": $v.sizeStart, "onpointerup": $v.sizeEnd, "onpointercancel": $v.sizeEnd, "onblur": $v.sizeEnd, "disabled": $v.sizeAuto, "aria-label": "Question size", "aria-valuetext": $v.sizeLabel, "class": "rng" }), $h("span", { "aria-hidden": "true", "style": "font-size: 18px" }, "A"), $h("span", { "class": "mono mut szv" }, $v.sizeLabel)), $h("div", { "class": "szpv " + $v.szpvCls, "aria-hidden": "true" }, $h("p", { "style": $v.szpvStyle }, $v.szpvText)), $h("button", { "onclick": $v.sizeAutoToggle, "aria-pressed": $v.sizeAutoOn, "class": $v.sizeAutoClass }, "Auto: widen for long questions"), $h("span", { "class": "mono mut sh" }, "READING FONT"), $h("button", { "onclick": $v.dysToggle, "role": "switch", "aria-checked": $v.dysOn, "class": "b t sw" }, $h("span", { "class": "swl" }, "Dyslexia-friendly", $h("small", { "class": "mut" }, "Atkinson Hyperlegible, whole interface")), $h("span", { "class": $v.dysSwClass, "aria-hidden": "true" }, $h("i", null))), $h("span", { "class": "mono mut sh" }, "CONTRAST"), $h("button", { "onclick": $v.hcToggle, "role": "switch", "aria-checked": $v.hcOn, "class": "b t sw" }, $h("span", { "class": "swl" }, "High contrast", $h("small", { "class": "mut" }, "Brighter text, stronger borders, solid panels")), $h("span", { "class": $v.hcSwClass, "aria-hidden": "true" }, $h("i", null))), $h("span", { "class": "grp hd" }, "Layout"), $h("span", { "class": "mono mut sh " + $v.flwOff }, "FLOWER IN PRACTICE"), $h("div", { "class": "seg flw " + $v.flwOff, "role": "group", "aria-label": "Flower in practice" }, $h("button", { "onclick": $v.flSide, "aria-pressed": $v.flSideOn, "class": $v.flSideClass }, $h("span", { "class": "fp", "aria-hidden": "true" }, $h("i", { "class": "mv" }), $h("i", { "class": "sv" }), $h("u", null)), "Side view"), $h("button", { "onclick": $v.flSame, "aria-pressed": $v.flSameOn, "class": $v.flSameClass }, $h("span", { "class": "fp sm", "aria-hidden": "true" }, $h("i", null), $h("u", null)), "Same as menu")), $h("span", { "class": "mono mut sh" }, "WRITING PAD"), $h("div", { "class": "seg seg3", "role": "group", "aria-label": "Writing pad position" }, $h("button", { "onclick": $v.posBelow, "aria-pressed": $v.posBelowOn, "class": $v.posBelowClass }, "Below"), $h("button", { "onclick": $v.posBeside, "aria-pressed": $v.posBesideOn, "class": $v.posBesideClass }, "Beside"), $h("button", { "onclick": $v.posAuto, "aria-pressed": $v.posAutoOn, "class": $v.posAutoClass }, "Auto")), $h("span", { "class": "mono mut sh" }, "CARD WIDTH"), $h("div", { "class": "pv", "aria-hidden": "true" }, $h("div", { "class": "pvcard", "style": $v.pvCardStyle }, $h("i", { "style": "width: 100%" }), $h("i", { "style": "width: 88%" }), $h("i", { "style": "width: 56%" }), $h("b", null))), $h("span", { "class": "mono mut pvcap", "role": "status" }, $v.pvCaption), $h("div", { "class": "seg", "role": "group", "aria-label": "Card width" }, $h("button", { "onclick": $v.widthA, "onpointerenter": $v.pvA, "onpointerleave": $v.pvOff, "onfocus": $v.pvA, "onblur": $v.pvOff, "aria-pressed": $v.wAOn, "class": $v.wAClass }, "Auto fit"), $h("button", { "onclick": $v.widthN, "onpointerenter": $v.pvN, "onpointerleave": $v.pvOff, "onfocus": $v.pvN, "onblur": $v.pvOff, "aria-pressed": $v.wNOn, "class": $v.wNClass }, "Narrow"), $h("button", { "onclick": $v.widthM, "onpointerenter": $v.pvM, "onpointerleave": $v.pvOff, "onfocus": $v.pvM, "onblur": $v.pvOff, "aria-pressed": $v.wMOn, "class": $v.wMClass }, "Medium"), $h("button", { "onclick": $v.widthW, "onpointerenter": $v.pvW, "onpointerleave": $v.pvOff, "onfocus": $v.pvW, "onblur": $v.pvOff, "aria-pressed": $v.wWOn, "class": $v.wWClass }, "Wide"))))), $h("div", { "class": "gowrap" }, $h("button", { "onclick": $v.openSetup, "aria-haspopup": "dialog", "class": "b p go" }, "Practice"), $h("button", { "onclick": $v.openCode, "aria-haspopup": "dialog", "class": "b t sm" }, "Continue with a code"))), $h("div", { "class": "studyUI " + $v.sheetCls }, $h("div", { "class": "prog", "tabindex": "0", "role": "progressbar", "aria-label": "Mastery", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": $v.courseN, "aria-valuetext": $v.courseText }, $h("div", { "class": "bar" }, $h("div", { "style": $v.courseW })), $h("span", { "class": "pl", "style": $v.courseLbl }, $v.courseText)), $h("button", { "onclick": $v.back, "class": "b t sm backb" }, "← Menu"), $h("div", { "class": "revbar", "role": "status", "style": $v.revStyle }, $h("span", { "class": "mono mut cap" }, "EARLIER QUESTION · " + $v.revBack + " BACK"), $h("button", { "onclick": $v.toCurrent, "class": "b t sm" }, "Back to current")), $h("div", { "class": "topr" }, $h("div", { "class": "savepop " + $v.savepopCls }, $h("button", { "onclick": $v.openSave, "aria-haspopup": "dialog", "class": "b t sm saveb" }, $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.7", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("path", { "d": "M6 3.5h9.5L19.5 7.5v13H6a1.5 1.5 0 0 1-1.5-1.5V5A1.5 1.5 0 0 1 6 3.5z" }), $h("path", { "d": "M8.5 3.5v5h6v-5M8.5 20.5v-6h7v6" })), "Save progress"), $h("div", { "role": "note", "class": "glass coach " + $v.coachCls }, $h("p", null, "Your progress lives in a ", $h("b", null, "save code"), ". Open it here any time, then use ", $h("b", null, "Continue with a code"), " on the menu to pick up where you left off."), $h("button", { "onclick": $v.coachClose, "class": "b sm" }, "Got it"))), $h("div", { "class": "pop fold toL " + $v.toolsCls }, $h("button", { "onclick": $v.toolsToggle, "aria-expanded": $v.toolsOpen, "aria-controls": "ptools", "aria-label": "Tools", "data-tip": "Tools", "class": "b t ic tip" }, $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("rect", { "x": "4", "y": "4", "width": "6.5", "height": "6.5", "rx": "1.5" }), $h("rect", { "x": "13.5", "y": "4", "width": "6.5", "height": "6.5", "rx": "1.5" }), $h("rect", { "x": "4", "y": "13.5", "width": "6.5", "height": "6.5", "rx": "1.5" }), $h("rect", { "x": "13.5", "y": "13.5", "width": "6.5", "height": "6.5", "rx": "1.5" }))), $h("span", { "class": "live", "style": $v.liveDot, "aria-hidden": "true" }), $h("div", { "id": "ptools", "role": "toolbar", "aria-label": "Practice tools", "class": "glass row" }, $h("button", { "onclick": $v.padToggle, "aria-pressed": $v.padOn, "aria-label": "Writing pad (W)", "data-tip": "Writing pad · W", "class": $v.padBtnClass }, $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("path", { "d": "M4 20l4.5-1 10-10a2.1 2.1 0 0 0-3-3l-10 10L4 20z" }), $h("path", { "d": "M14 7l3 3" }))), $h("button", { "onclick": $v.read, "disabled": $v.readOff, "style": $v.aiOnly, "aria-label": "Read my writing", "data-tip": "Read my writing", "class": "b t ic tip" }, $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("path", { "d": "M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16" }), $h("path", { "d": "M8 10h8M8 14h5" }))), $h("button", { "onclick": $v.formulasToggle, "aria-pressed": $v.formulasOn, "aria-label": "Formula sheet (F)", "data-tip": "Formula sheet · F", "class": $v.sheetBtnClass }, $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("path", { "d": "M6 3.5h9l3.5 3.5V20a.5.5 0 0 1-.5.5H6a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5z" }), $h("path", { "d": "M14.5 3.5V7.5h4" }), $h("path", { "d": "M9 12.5h1.6l1.4 4 2-7h1.5" }))), $h("button", { "onclick": $v.full, "aria-pressed": $v.fsPressed, "aria-label": $v.fsLabel, "data-tip": $v.fsTip, "class": "b t ic tip" }, $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("path", { "d": $v.fsPath }))), $h("span", { "class": "sep" }), $h("button", { "onclick": $v.popout, "style": $v.popStyle, "aria-label": "Pop out pad", "data-tip": "Pop out pad", "class": "b t ic tip" }, $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("path", { "d": "M14 4h6v6" }), $h("path", { "d": "M20 4l-8.5 8.5" }), $h("path", { "d": "M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10" }))), $h("button", { "onclick": $v.gotIt, "aria-label": "I've got this type", "data-tip": "I've got this type", "class": "b t ic tip" }, $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("circle", { "cx": "12", "cy": "12", "r": "8.5" }), $h("path", { "d": "M8.3 12.3l2.5 2.5 5-5.3" }))), $h("span", { "class": "sep" }), $h("button", { "onclick": $v.psetToggle, "aria-expanded": $v.psetOpen, "aria-label": "Settings", "data-tip": "Settings", "class": $v.psetBtnClass }, $h("svg", { "width": "18", "height": "18", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("circle", { "cx": "12", "cy": "12", "r": "3" }), $h("path", { "d": "M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" })))), $h("div", { "role": "group", "aria-label": "Practice settings", "class": "glass dd r setdd pset " + $v.psetCls }, $h("span", { "class": "mono mut", "style": "padding: 6px 10px 2px" }, "SETTINGS"), $h("span", { "class": "grp hd" }, "Reading"), $h("span", { "class": "mono mut sh" }, "QUESTION SIZE"), $h("div", { "class": "szrow" }, $h("span", { "aria-hidden": "true", "style": "font-size: 12px" }, "A"), $h("input", { "type": "range", "min": "90", "max": "175", "step": "5", "value": $v.sizeVal, "oninput": $v.setSize, "onchange": $v.setSize, "onpointerdown": $v.sizeStart, "onpointerup": $v.sizeEnd, "onpointercancel": $v.sizeEnd, "onblur": $v.sizeEnd, "disabled": $v.sizeAuto, "aria-label": "Question size", "aria-valuetext": $v.sizeLabel, "class": "rng" }), $h("span", { "aria-hidden": "true", "style": "font-size: 18px" }, "A"), $h("span", { "class": "mono mut szv" }, $v.sizeLabel)), $h("div", { "class": "szpv " + $v.szpvCls, "aria-hidden": "true" }, $h("p", { "style": $v.szpvStyle }, $v.szpvText)), $h("button", { "onclick": $v.sizeAutoToggle, "aria-pressed": $v.sizeAutoOn, "class": $v.sizeAutoClass }, "Auto: widen for long questions"), $h("span", { "class": "mono mut sh" }, "READING FONT"), $h("button", { "onclick": $v.dysToggle, "role": "switch", "aria-checked": $v.dysOn, "class": "b t sw" }, $h("span", { "class": "swl" }, "Dyslexia-friendly", $h("small", { "class": "mut" }, "Atkinson Hyperlegible, whole interface")), $h("span", { "class": $v.dysSwClass, "aria-hidden": "true" }, $h("i", null))), $h("span", { "class": "mono mut sh" }, "CONTRAST"), $h("button", { "onclick": $v.hcToggle, "role": "switch", "aria-checked": $v.hcOn, "class": "b t sw" }, $h("span", { "class": "swl" }, "High contrast", $h("small", { "class": "mut" }, "Brighter text, stronger borders, solid panels")), $h("span", { "class": $v.hcSwClass, "aria-hidden": "true" }, $h("i", null))), $h("span", { "class": "grp hd" }, "Layout"), $h("span", { "class": "mono mut sh " + $v.flwOff }, "FLOWER IN PRACTICE"), $h("div", { "class": "seg flw " + $v.flwOff, "role": "group", "aria-label": "Flower in practice" }, $h("button", { "onclick": $v.flSide, "aria-pressed": $v.flSideOn, "class": $v.flSideClass }, $h("span", { "class": "fp", "aria-hidden": "true" }, $h("i", { "class": "mv" }), $h("i", { "class": "sv" }), $h("u", null)), "Side view"), $h("button", { "onclick": $v.flSame, "aria-pressed": $v.flSameOn, "class": $v.flSameClass }, $h("span", { "class": "fp sm", "aria-hidden": "true" }, $h("i", null), $h("u", null)), "Same as menu")), $h("span", { "class": "mono mut sh" }, "WRITING PAD"), $h("div", { "class": "seg seg3", "role": "group", "aria-label": "Writing pad position" }, $h("button", { "onclick": $v.posBelow, "aria-pressed": $v.posBelowOn, "class": $v.posBelowClass }, "Below"), $h("button", { "onclick": $v.posBeside, "aria-pressed": $v.posBesideOn, "class": $v.posBesideClass }, "Beside"), $h("button", { "onclick": $v.posAuto, "aria-pressed": $v.posAutoOn, "class": $v.posAutoClass }, "Auto")), $h("span", { "class": "mono mut sh" }, "CARD WIDTH"), $h("div", { "class": "pv", "aria-hidden": "true" }, $h("div", { "class": "pvcard", "style": $v.pvCardStyle }, $h("i", { "style": "width: 100%" }), $h("i", { "style": "width: 88%" }), $h("i", { "style": "width: 56%" }), $h("b", null))), $h("span", { "class": "mono mut pvcap", "role": "status" }, $v.pvCaption), $h("div", { "class": "seg", "role": "group", "aria-label": "Card width" }, $h("button", { "onclick": $v.widthA, "onpointerenter": $v.pvA, "onpointerleave": $v.pvOff, "onfocus": $v.pvA, "onblur": $v.pvOff, "aria-pressed": $v.wAOn, "class": $v.wAClass }, "Auto fit"), $h("button", { "onclick": $v.widthN, "onpointerenter": $v.pvN, "onpointerleave": $v.pvOff, "onfocus": $v.pvN, "onblur": $v.pvOff, "aria-pressed": $v.wNOn, "class": $v.wNClass }, "Narrow"), $h("button", { "onclick": $v.widthM, "onpointerenter": $v.pvM, "onpointerleave": $v.pvOff, "onfocus": $v.pvM, "onblur": $v.pvOff, "aria-pressed": $v.wMOn, "class": $v.wMClass }, "Medium"), $h("button", { "onclick": $v.widthW, "onpointerenter": $v.pvW, "onpointerleave": $v.pvOff, "onfocus": $v.pvW, "onblur": $v.pvOff, "aria-pressed": $v.wWOn, "class": $v.wWClass }, "Wide"))))), $h("article", { "class": "glass card " + $v.cardCls, "style": $v.cardStyle, "aria-label": "Question" }, $h("div", { "class": "qcol" }, $h("p", { "class": "qtext", "style": $v.qStyle }, $v.qText), $h("div", { "class": "qforms", "style": $v.qformsStyle }, $h("div", { "class": "qfl", "role": "list", "aria-label": "Formulas for this question" }, ($v.qForms || []).map((fm) => $h($F, null, $h("div", { "class": "qf", "role": "listitem" }, $h("span", { "class": "qff" }, fm.f), $h("span", { "class": "mono mut qfs" }, fm.src))))), $h("button", { "onclick": $v.formsToggle, "aria-label": "Hide formulas", "data-tip": "Hide formulas", "class": "b t ic tip qfh" }, $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("path", { "d": "M3 3l18 18" }), $h("path", { "d": "M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.5 4.6 9.5 6-.5.7-1.5 2-3 3.3M6.6 6.6C4.6 8 3.1 10 2.5 12c1 1.4 4.5 6 9.5 6 1.6 0 3-.4 4.3-1.1" }), $h("path", { "d": "M9.9 9.9a3 3 0 0 0 4.2 4.2" })))), $h("button", { "onclick": $v.formsToggle, "aria-expanded": "false", "class": "b t sm qfshow", "style": $v.qfShowStyle }, $h("svg", { "width": "16", "height": "16", "viewBox": "0 0 24 24", "fill": "none", "stroke": "currentColor", "stroke-width": "1.6", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" }, $h("path", { "d": "M2.5 12c1-1.4 4.5-6 9.5-6s8.5 4.6 9.5 6c-1 1.4-4.5 6-9.5 6s-8.5-4.6-9.5-6z" }), $h("circle", { "cx": "12", "cy": "12", "r": "3" })), "Show formulas ", $h("span", { "class": "mono mut" }, $v.qfCount)), ($v.hintList || []).map((h) => $h($F, null, $h("p", { "class": "hintp" }, h.text))), $h("div", { "class": "ans", "style": $v.ansNumStyle }, $h("label", { "class": "lbl" }, $h("span", { "class": "mono mut cap" }, "VALUE"), $h("input", { "class": "f", "inputmode": "decimal", "aria-invalid": $v.numInvalid, "aria-describedby": "anserr", "value": $v.num, "onchange": $v.setNum, "oninput": $v.setNum, "readonly": $v.locked, "style": $v.numW })), $h("label", { "class": "lbl" }, $h("span", { "class": "mono mut cap" }, "UNIT"), $h("input", { "class": "f", "value": $v.unit, "onchange": $v.setUnit, "oninput": $v.setUnit, "readonly": $v.locked, "style": $v.unitW }))), $h("div", { "class": "ansmc", "role": "radiogroup", "aria-label": "Options", "style": $v.ansMcStyle }, ($v.mcOpts || []).map((o) => $h($F, null, $h("button", { "onclick": $v.pickMc, "data-k": o.k, "role": "radio", "aria-checked": o.on, "disabled": $v.locked, "class": o.cls }, $h("span", { "class": "mono ml" }, o.L), $h("span", { "class": "mt" }, o.t))))), $h("div", { "class": "ansmulti", "style": $v.ansMultiStyle }, $h("div", { "class": "part" }, $h("span", { "class": "ptl" }, $h("span", { "class": "mono mut" }, "(a)"), " " + $v.partAText), $h("div", { "class": "ans2" }, $h("label", { "class": "lbl" }, $h("span", { "class": "mono mut cap" }, "VALUE"), $h("input", { "class": "f", "inputmode": "decimal", "value": $v.numA, "oninput": $v.setNumA, "onchange": $v.setNumA, "readonly": $v.locked, "style": $v.numAW })), $h("label", { "class": "lbl" }, $h("span", { "class": "mono mut cap" }, "UNIT"), $h("input", { "class": "f", "value": $v.unitA, "oninput": $v.setUnitA, "onchange": $v.setUnitA, "readonly": $v.locked, "style": $v.unitAW })), $h("span", { "class": "pmark " + $v.markACls }, $v.markA))), $h("div", { "class": "part" }, $h("span", { "class": "ptl" }, $h("span", { "class": "mono mut" }, "(b)"), " " + $v.partBText), $h("div", { "class": "ans2" }, $h("label", { "class": "lbl" }, $h("span", { "class": "mono mut cap" }, "VALUE"), $h("input", { "class": "f", "inputmode": "decimal", "value": $v.numB, "oninput": $v.setNumB, "onchange": $v.setNumB, "readonly": $v.locked, "style": $v.numBW })), $h("label", { "class": "lbl" }, $h("span", { "class": "mono mut cap" }, "UNIT"), $h("input", { "class": "f", "value": $v.unitB, "oninput": $v.setUnitB, "onchange": $v.setUnitB, "readonly": $v.locked, "style": $v.unitBW })), $h("span", { "class": "pmark " + $v.markBCls }, $v.markB)))), $h("div", { "class": "answ", "style": $v.ansWStyle }, $h("label", { "class": "lbl" }, $h("span", { "class": "mono mut cap" }, "YOUR ANSWER"), $h("textarea", { "class": "f ta", "rows": "4", "placeholder": "Explain in a few sentences", "value": $v.written, "oninput": $v.setWritten, "onchange": $v.setWritten, "readonly": $v.locked })), $h("span", { "class": "mono mut", "style": $v.ctrlHint }, "CTRL + ENTER TO CHECK")), $h("div", { "class": "after rub", "style": $v.rubStyle }, $h("span", { "class": "hd" }, "Mark your answer"), $h("ol", { "class": "steps" }, ($v.solSteps || []).map((st) => $h($F, null, $h("li", null, st.t)))), $h("p", { "class": "final" }, $v.solFinal), $h("p", { "class": "anote" }, "Tick each point your answer makes."), $h("div", { "class": "rubl" }, ($v.rubList || []).map((c) => $h($F, null, $h("button", { "onclick": $v.togRub, "data-k": c.k, "role": "checkbox", "aria-checked": c.on, "class": c.cls }, $h("span", { "class": "ml", "aria-hidden": "true" }, c.m), $h("span", { "class": "mt" }, c.t)))))), $h("p", { "id": "anserr", "class": "err", "role": "alert", "style": $v.errStyle }, $v.err), $h("div", { "class": "after", "style": $v.afterAnsStyle }, $h("span", { "class": "hd" }, "Model answer"), $h("ol", { "class": "steps" }, ($v.solSteps || []).map((st) => $h($F, null, $h("li", null, st.t)))), $h("p", { "class": "final" }, $v.solFinal)), $h("div", { "class": "after", "style": $v.afterAppealStyle }, $h("span", { "class": "hd" }, $v.appealT), $h("p", { "class": "anote" }, $v.appealNote), $h("textarea", { "class": "f ta", "rows": "3", "placeholder": "Your reasoning", "aria-label": "Your reasoning", "value": $v.appealText, "oninput": $v.setAppeal, "onchange": $v.setAppeal }), $h("div", { "class": "arow" }, $h("button", { "onclick": $v.sendAppeal, "class": "b", "style": $v.aiOnly }, "Send appeal"), $h("button", { "onclick": $v.selfMark, "class": $v.selfCls }, "Mark it myself")), $h("p", { "class": "amsg", "role": "status", "style": $v.appealMsgStyle }, $v.appealMsg)), $h("div", { "class": "after", "style": $v.afterAskStyle }, $h("span", { "class": "hd" }, "Ask about this question"), ($v.chat || []).map((m) => $h($F, null, $h("div", { "class": "msg" }, $h("p", { "class": "mq" }, m.q), $h("p", { "class": "ma" }, m.a)))), $h("textarea", { "class": "f ta", "rows": "2", "placeholder": "e.g. Why does B matter here?", "aria-label": "Your question", "value": $v.askText, "oninput": $v.setAsk, "onchange": $v.setAsk }), $h("div", { "class": "arow", "style": $v.aiOnly }, $h("button", { "onclick": $v.sendAsk, "class": "b" }, "Send"), $h("span", { "class": "mono mut", "style": "font-size: 11px" }, "USES YOUR CLAUDE USAGE")), $h("div", { "class": "arow", "style": $v.siteOnly }, $h("a", { "href": $v.askHref, "target": "_blank", "rel": "noopener", "class": "b", "style": "text-decoration: none; display: inline-flex; align-items: center" }, "Open in Claude ↗"), $h("button", { "onclick": $v.copyAsk, "class": "b t" }, "Copy the question"))), $h("div", { "class": "acts " + $v.restCls, "style": $v.restRow }, $h("button", { "onclick": $v.primary, "class": "b p", "style": "padding: 0 24px" }, $v.checkLabel), $h("button", { "onclick": $v.hint, "disabled": $v.hintsDone, "class": "b" }, "Hint · " + $v.hintsLeft), $h("span", { "class": "navg" }, $h("button", { "onclick": $v.prev, "class": "b t prevb", "style": $v.prevStyle }, "‹ Previous"), $h("button", { "onclick": $v.next, "class": "b t" }, $v.skipLabel))), $h("div", { "class": "acts done", "style": $v.doneRow }, $h("span", { "role": "status", "class": "fb" }, $v.feedback), $h("button", { "onclick": $v.showAns, "aria-expanded": $v.ansOpen, "class": $v.ansBtnCls }, "Show answer"), $h("button", { "onclick": $v.showAppeal, "aria-expanded": $v.appealOpen, "class": $v.appealBtnCls, "style": $v.appealBtnStyle }, $v.appealBtn), $h("button", { "onclick": $v.showAsk, "aria-expanded": $v.askOpen, "class": $v.askBtnCls }, "Ask"), $h("span", { "class": "navg" }, $h("button", { "onclick": $v.prev, "class": "b t prevb", "style": $v.prevStyle }, "‹ Previous"), $h("button", { "onclick": $v.primary, "class": "b p", "style": "padding: 0 24px" }, "Next question")))), $h("div", { "class": "padbox", "style": $v.padStyle }, $h("div", { "role": "toolbar", "aria-label": "Writing pad", "style": "display: flex; gap: 2px; padding: 4px" }, $h("button", { "onclick": $v.toolPen, "aria-pressed": $v.penOn, "class": $v.penClass }, "Pen"), $h("button", { "onclick": $v.toolEraser, "aria-pressed": $v.eraserOn, "class": $v.eraserClass }, "Eraser"), $h("button", { "onclick": $v.undo, "class": "b t sm" }, "Undo"), $h("button", { "onclick": $v.clear, "class": "b t sm" }, "Clear")), $h("div", { "class": "padarea" }, $h("svg", { "onpointerdown": $v.down, "onpointermove": $v.move, "onpointerup": $v.up, "onpointercancel": $v.up, "role": "img", "aria-label": "Writing pad", "style": "position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair" }, $h("path", { "d": $v.inkD, "fill": "none", "stroke": "#fafafa", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" }), $h("path", { "class": "live", "fill": "none", "stroke": "#fafafa", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round" })), $h("div", { "class": "mono mut", "style": $v.padHint }, "WRITE YOUR WORKING HERE"))))), $h("aside", { "class": "glass drawer " + $v.drawerClass, "aria-label": "Formula sheet", "aria-hidden": $v.drawerHidden }, $h("div", { "style": "display: flex; align-items: center; justify-content: space-between" }, $h("span", { "class": "hd" }, "Formula sheet"), $h("button", { "onclick": $v.formulasToggle, "aria-label": "Close formula sheet", "class": "b t ic" }, "✕")), ($v.sheetOn || []).map((x) => $h($F, null, $h("div", { "class": "fe" }, $h("span", null, x.f), $h("span", { "class": "mono mut" }, x.src)))), $h("span", { "class": "mono mut", "style": "" + $v.sheetOffStyle + "; padding-top: 18px; border-top: 1px solid var(--line)" }, "NOT ON THE SHEET"), ($v.sheetOff || []).map((x) => $h($F, null, $h("div", { "class": "fe" }, $h("span", null, x.f), $h("span", { "class": "mono mut" }, x.src))))), $h("div", { "class": "scrim " + $v.scrimCls, "onclick": $v.closeSheets, "aria-hidden": "true" }), $h("div", { "role": "dialog", "aria-modal": "true", "aria-labelledby": "setupT", "class": "glass sheet " + $v.setupCls }, $h("div", { "class": "shd" }, $h("h2", { "id": "setupT", "class": "hd" }, "Practice setup"), $h("button", { "onclick": $v.closeSheets, "aria-label": "Close", "class": "b t ic" }, "✕")), $h("span", { "class": "mono mut cap" }, "SECTIONS"), $h("div", { "class": "chips" }, ($v.secList || []).map((c) => $h($F, null, $h("button", { "onclick": $v.togSec, "data-k": c.k, "aria-pressed": c.on, "class": c.cls }, c.t)))), $h("span", { "class": "mono mut cap" }, "QUESTION TYPES"), $h("div", { "class": "chips" }, ($v.typeList || []).map((c) => $h($F, null, $h("button", { "onclick": $v.togType, "data-k": c.k, "aria-pressed": c.on, "class": c.cls }, c.t)))), $h("button", { "onclick": $v.togRepeat, "role": "switch", "aria-checked": $v.repeatOn, "class": "b t sw" }, $h("span", { "class": "swl" }, "Repeat until right", $h("small", { "class": "mut" }, "Repeats the question type until answered correctly")), $h("span", { "class": $v.repeatSwCls, "aria-hidden": "true" }, $h("i", null))), $h("p", { "class": "err", "role": "alert", "style": $v.setupErrStyle }, $v.setupErr), $h("div", { "class": "arow", "style": "margin-top: 6px" }, $h("button", { "onclick": $v.start, "class": "b p", "style": "padding: 0 24px" }, "Start practice"), $h("button", { "onclick": $v.closeSheets, "class": "b t" }, "Cancel"))), $h("div", { "role": "dialog", "aria-modal": "true", "aria-labelledby": "progT", "class": "glass sheet wide " + $v.progCls }, $h("div", { "class": "shd" }, $h("h2", { "id": "progT", "class": "hd" }, "Progress"), $h("span", { "class": "mono mut", "style": "margin-left: auto; margin-right: 8px" }, $v.demoTag), $h("button", { "onclick": $v.closeSheets, "aria-label": "Close", "class": "b t ic" }, "✕")), $h("div", { "class": "pm" }, $h("div", { "class": "pmh" }, $h("span", null, "Course mastery"), $h("span", { "class": "mono" }, $v.courseP)), $h("div", { "class": "pbar" }, $h("div", { "style": $v.courseW })), $h("span", { "class": "mono mut", "style": "font-size: 11.5px" }, $v.countsLine)), $h("span", { "class": "mono mut cap" }, "SECTIONS"), ($v.progRows || []).map((r) => $h($F, null, $h("div", { "class": "prow" }, $h("span", { "class": "prn" }, r.t), $h("div", { "class": "pbar sm" }, $h("div", { "style": r.w })), $h("span", { "class": "mono mut" }, r.p), $h("button", { "onclick": $v.practiseSec, "data-k": r.k, "class": "b t sm" }, "Practise")))), $h("span", { "class": "mono mut cap" }, "SET-ASIDE TYPES"), $h("p", { "class": "anote", "style": $v.asideNoneStyle }, "None yet. Use “I've got this type” on a question to set it aside."), ($v.asideList || []).map((a) => $h($F, null, $h("div", { "class": "prow" }, $h("span", { "class": "prn" }, a.t), $h("button", { "onclick": $v.bringBack, "data-k": a.k, "class": "b t sm", "style": "margin-left: auto" }, "Bring back")))), $h("span", { "class": "mono mut cap" }, $v.marksT), $h("p", { "class": "anote", "style": $v.marksNone }, "None yet."), ($v.markRows || []).map((m) => $h($F, null, $h("div", { "class": "prow" }, $h("span", { "class": "prn", "style": "white-space: normal" }, m.t, $h("small", { "class": "mut", "style": "display: block" }, m.w)), $h("span", { "class": "mono mut", "style": "margin-left: auto" }, m.d))))), $h("div", { "role": "dialog", "aria-modal": "true", "aria-labelledby": "saveT", "class": "glass sheet " + $v.saveCls }, $h("div", { "class": "shd" }, $h("h2", { "id": "saveT", "class": "hd" }, "Save your progress"), $h("button", { "onclick": $v.closeSheets, "aria-label": "Close", "class": "b t ic", "style": "margin-left: auto" }, "✕")), $h("p", { "class": "anote" }, "This code holds your progress and settings. Copy it or scan it, and next time choose ", $h("b", { "class": "em" }, "Continue with a code"), " on the menu to pick up where you left off."), $h("div", { "class": "savecode mono", "aria-label": $v.codeSpoken }, $v.saveCode), $h("div", { "class": "saverow" }, $h("svg", { "class": "qr", "viewBox": $v.qrBox, "style": $v.qrStyle, "role": "img", "aria-label": "QR code: opens the drill with this progress", "shape-rendering": "crispEdges" }, $h("rect", { "width": "100%", "height": "100%", "fill": "#fff" }), $h("path", { "d": $v.qrPath, "fill": "#000" })), $h("div", { "class": "savebtns" }, $h("button", { "onclick": $v.copyCode, "data-autofocus": "", "class": "b" }, "Copy code"), $h("button", { "onclick": $v.copyLink, "class": "b", "style": $v.linkStyle }, "Copy link"), $h("span", { "class": "mono mut cap qrcap", "style": $v.qrStyle }, "SCAN ON ANOTHER DEVICE"))), $h("p", { "class": "anote" }, "Progress is also kept in this browser automatically. Keep the code for a new device, or in case your browser data is cleared.")), $h("div", { "role": "dialog", "aria-modal": "true", "aria-labelledby": "codeT", "class": "glass sheet " + $v.codeCls }, $h("div", { "class": "shd" }, $h("h2", { "id": "codeT", "class": "hd" }, "Continue with a code"), $h("button", { "onclick": $v.closeSheets, "aria-label": "Close", "class": "b t ic", "style": "margin-left: auto" }, "✕")), $h("label", { "class": "mono mut cap", "for": "codeIn" }, "SAVE CODE"), $h("input", { "id": "codeIn", "data-autofocus": "", "class": "f codein", "autocomplete": "off", "autocapitalize": "characters", "spellcheck": "false", "placeholder": $v.codePh, "value": $v.codeIn, "oninput": $v.setCodeIn, "onkeydown": $v.codeKey, "aria-invalid": $v.codeBad, "aria-describedby": "codeErr" }), $h("p", { "id": "codeErr", "class": "err", "role": "alert", "style": $v.codeErrStyle }, $v.codeErr), $h("p", { "class": "anote" }, "Loading a code replaces the progress and settings kept in this browser."), $h("div", { "class": "arow" }, $h("button", { "onclick": $v.loadCode, "class": "b p", "style": "padding: 0 24px" }, "Load progress"), $h("button", { "onclick": $v.closeSheets, "class": "b t" }, "Cancel"))), $h("div", { "role": "status", "class": "glass toast " + $v.toastClass, "style": "font-size: 13px" }, $h("span", null, $v.toastText), $h("button", { "onclick": $v.toastUndo, "class": "b sm", "style": $v.toastUndoStyle, "tabindex": $v.toastUndoTab }, "Undo")), $h("div", { "role": "status", "class": "glass nudge " + $v.nudgeCls, "aria-hidden": $v.nudgeHidden }, $h("span", null, "Don't lose your progress: grab your latest save code."), $h("button", { "onclick": $v.nudgeShow, "class": "b sm", "tabindex": $v.nudgeTab }, "Show code"), $h("button", { "onclick": $v.nudgeClose, "aria-label": "Dismiss", "class": "b t ic sm", "tabindex": $v.nudgeTab }, "✕"))), $h("div", { "class": "wipe", "aria-hidden": "true", "style": $v.wipeStyle }))]; };
+export default Component;

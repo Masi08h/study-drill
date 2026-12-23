@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "id": 42,
+  "title": "[Course name]",
+  "sections": [
+    "Section 1 — [Lecture topic]",
+    "Section 2 — [Lecture topic]",
+    "Section 3 — [Lecture topic]"
+  ],
+  "demoProgress": false,
+  "formulas": [
+    {
+      "id": "f1",
+      "text": "[Formula entry 1]",
+      "src": "SHEET P.2 · EQ 3.1"
+    },
+    {
+      "id": "f2",
+      "text": "[Formula entry 2]",
+      "src": "SHEET P.3 · TABLE A-2"
+    },
+    {
+      "id": "f3",
+      "text": "[Formula entry 3]",
+      "src": "SHEET P.4 · EQ 5.6"
+    },
+    {
+      "id": "fx",
+      "text": "[Formula: X in terms of A]",
+      "src": "SHEET P.1 · EQ 1.2"
+    },
+    {
+      "id": "app1",
+      "text": "[Appendix value, units]",
+      "src": "APPENDIX P.1 · TABLE B"
+    },
+    {
+      "id": "lec1",
+      "text": "[Relation from lecture]",
+      "src": "LECTURE 6",
+      "offSheet": true
+    }
+  ]
+}

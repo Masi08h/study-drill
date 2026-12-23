@@ -1,0 +1,238 @@
+{
+  "schema": 1,
+  "questions": [
+    {
+      "id": "q1",
+      "sec": 0,
+      "type": "num",
+      "q": "Given A = 2.0 s, find X.",
+      "f": [
+        "fx"
+      ],
+      "ans": {
+        "v": 1,
+        "u": [
+          "s"
+        ],
+        "tol": 0.02,
+        "partial": [
+          2
+        ]
+      },
+      "hints": [
+        "[Hint 1 — a nudge]",
+        "[Hint 2 — a bigger step, not the answer]"
+      ],
+      "sol": [
+        "[Step 1: pick the relation from the sheet]",
+        "[Step 2: substitute the givens with units]",
+        "[Step 3: solve and round to the right significant figures]"
+      ],
+      "fin": "X = 1 s"
+    },
+    {
+      "id": "q2",
+      "sec": 1,
+      "type": "num",
+      "q": "[Applied engineering situation]. Given A = 12.0 s and B = 3.0 s, find X. Give the value and unit.",
+      "f": [
+        "f1",
+        "f2"
+      ],
+      "ans": {
+        "v": 1,
+        "u": [
+          "s"
+        ],
+        "tol": 0.02,
+        "partial": [
+          2
+        ]
+      },
+      "hints": [
+        "[Hint 1 — a nudge]",
+        "[Hint 2 — a bigger step, not the answer]"
+      ],
+      "sol": [
+        "[Step 1: pick the relation from the sheet]",
+        "[Step 2: substitute the givens with units]",
+        "[Step 3: solve and round to the right significant figures]"
+      ],
+      "fin": "X = 1 s"
+    },
+    {
+      "id": "q3",
+      "sec": 2,
+      "type": "mc",
+      "q": "[Applied situation]. Which statement about X is correct?",
+      "f": [
+        "f1"
+      ],
+      "opts": [
+        "[Option based on a common misconception]",
+        "[The correct statement]",
+        "[Option with a sign error]",
+        "[Option with a unit slip]"
+      ],
+      "key": 1,
+      "hints": [
+        "[Hint 1 — a nudge]",
+        "[Hint 2 — a bigger step, not the answer]"
+      ],
+      "sol": [
+        "[Why B is right]",
+        "[Why A, C and D are tempting but wrong]"
+      ],
+      "fin": "Answer: B"
+    },
+    {
+      "id": "q4",
+      "sec": 0,
+      "type": "num",
+      "q": "[Applied engineering situation: a component, its operating conditions and one assumption you must state]. Given A = 12.0 s, B = 3.0 s and C = 0.5 s, find X to two significant figures. Give the value and unit.",
+      "f": [
+        "f1",
+        "app1"
+      ],
+      "ans": {
+        "v": 1,
+        "u": [
+          "s"
+        ],
+        "tol": 0.02,
+        "partial": [
+          2
+        ]
+      },
+      "hints": [
+        "[Hint 1 — a nudge]",
+        "[Hint 2 — a bigger step, not the answer]"
+      ],
+      "sol": [
+        "[Step 1: pick the relation from the sheet]",
+        "[Step 2: substitute the givens with units]",
+        "[Step 3: solve and round to the right significant figures]"
+      ],
+      "fin": "X = 1.0 s"
+    },
+    {
+      "id": "q5",
+      "sec": 1,
+      "type": "multi",
+      "q": "[Multi-part applied situation]. Given A = 12.0 s and B = 3.0 s:",
+      "parts": [
+        {
+          "p": "Find X.",
+          "v": 1,
+          "u": [
+            "s"
+          ]
+        },
+        {
+          "p": "Find Y, the time for the second stage.",
+          "v": 2,
+          "u": [
+            "s"
+          ]
+        }
+      ],
+      "f": [
+        "f1",
+        "f3"
+      ],
+      "hints": [
+        "[Hint 1 — a nudge]",
+        "[Hint 2 — a bigger step, not the answer]"
+      ],
+      "sol": [
+        "(a) [Steps for X]",
+        "(b) [Steps for Y, using X]"
+      ],
+      "fin": "(a) X = 1 s · (b) Y = 2 s"
+    },
+    {
+      "id": "q6",
+      "sec": 2,
+      "type": "written",
+      "q": "[Applied situation]. Explain why X decreases when B increases. Use the relation from the sheet in your answer.",
+      "f": [
+        "f2"
+      ],
+      "rubric": [
+        "[Rubric point 1: names the relation]",
+        "[Rubric point 2: links B to X]",
+        "[Rubric point 3: states the direction of change]"
+      ],
+      "hints": [
+        "[Hint 1 — a nudge]",
+        "[Hint 2 — a bigger step, not the answer]"
+      ],
+      "sol": [
+        "[Rubric point 1: names the relation]",
+        "[Rubric point 2: links B to X]",
+        "[Rubric point 3: states the direction of change]"
+      ],
+      "fin": "3 rubric points"
+    },
+    {
+      "id": "q7",
+      "sec": 0,
+      "type": "num",
+      "q": "[Longer applied situation, two or three sentences of context: what the system is, what happens over time and which effects can be ignored]. [A second sentence adding a constraint or a change part-way through, e.g. a valve closes or a load is added]. Using A = 12.0 s, B = 3.0 s, C = 0.5 s and D = 4.0 s, find X. State any assumption you make, and give the value and unit.",
+      "f": [
+        "f1",
+        "f3",
+        "lec1"
+      ],
+      "ans": {
+        "v": 1,
+        "u": [
+          "s"
+        ],
+        "tol": 0.02,
+        "partial": [
+          2
+        ]
+      },
+      "hints": [
+        "[Hint 1 — a nudge]",
+        "[Hint 2 — a bigger step, not the answer]"
+      ],
+      "sol": [
+        "[Step 1: pick the relation from the sheet]",
+        "[Step 2: substitute the givens with units]",
+        "[Step 3: solve and round to the right significant figures]"
+      ],
+      "fin": "X = 1 s"
+    },
+    {
+      "id": "q8",
+      "sec": 1,
+      "type": "num",
+      "q": "Find X (s).",
+      "f": [
+        "f2"
+      ],
+      "ans": {
+        "v": 1,
+        "u": [
+          "s"
+        ],
+        "tol": 0.02,
+        "partial": [
+          2
+        ]
+      },
+      "hints": [
+        "[Hint 1 — a nudge]",
+        "[Hint 2 — a bigger step, not the answer]"
+      ],
+      "sol": [
+        "[Step 1: pick the relation from the sheet]",
+        "[Step 2: substitute the givens with units]",
+        "[Step 3: solve and round to the right significant figures]"
+      ],
+      "fin": "X = 1 s"
+    }
+  ]
+}

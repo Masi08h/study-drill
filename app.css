@@ -1,0 +1,179 @@
+body{margin:0;background:#000}
+/* interface font: Source Serif 4 everywhere (formulas and boxes stay Geist Mono); the dyslexia switch swaps it for Atkinson Hyperlegible */
+.stage{--ui:'Source Serif 4',Georgia,serif;font-optical-sizing:auto}.stage{font-weight:460}.stage.dys{--ui:'Atkinson Hyperlegible',Verdana,sans-serif}.stage.dys{font-weight:400}.stage.dys .b,.stage.dys .tip::after{font-weight:400}
+.savepop{position:relative;margin-right:4px;transition:opacity .15s}.savepop.under{opacity:0;pointer-events:none}.fsb{gap:10px;justify-content:flex-start}.saveb{gap:7px}
+.coach{background:rgba(14,14,16,.97)!important;position:absolute;top:calc(100% + 10px);right:0;width:280px;padding:14px;border-radius:14px;display:flex;flex-direction:column;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.45;z-index:6;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .25s,transform .25s,visibility 0s linear .25s}
+.coach.on{opacity:1;visibility:visible;transform:none;transition:opacity .25s,transform .25s}.coach p{margin:0}.coach b{font-weight:600}
+.coach::before{content:"";position:absolute;top:-6px;right:28px;width:10px;height:10px;background:inherit;border-left:1px solid var(--edge);border-top:1px solid var(--edge);transform:rotate(45deg)}
+@media (max-width:600px){.coach{position:fixed;top:60px;right:12px;left:12px;width:auto}.coach::before{display:none}}   /* Atkinson only has 400/700: keep the dyslexia look as it was */html,body{overflow:hidden;height:100%}button{font:inherit}
+.stage{--line:rgba(255,255,255,.1);--mut:rgba(250,250,250,.55);--pad:clamp(20px,3.5vw,56px);position:relative;height:100vh;min-height:0;overflow:hidden;background:#000;color:#fafafa;font-family:var(--ui);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.bgv{position:absolute;inset:0;transition:filter 1.1s ease;will-change:filter}.bgv video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0}
+
+/* the clip on show sits on top; the one it replaced stays visible underneath for a moment, so a switch never shows a gap */
+.u-menu video.menu,.u-study video.study{opacity:1;z-index:1}
+.c-menu video.menu,.c-study video.study{opacity:1;z-index:2}
+/* focus pull: the flower blurs, the other view takes over behind the blur, and it sharpens again */
+.bgv video{transition:filter .48s ease-out,transform .5s ease}.bgv.c-menu video.menu,.bgv.c-study video.study{transition:opacity .2s linear,filter .48s ease-out,transform .5s ease}
+.bgv.veil video{filter:blur(2.2vw) brightness(.95);transition:opacity .2s linear,filter .34s ease-in}
+/* in practice the flower dims behind the card, the same for both choices, and brightens again while it shows an answer's colour.
+   "Same as menu" also keeps its menu pose, moved down a little */
+.study .bgv.same video.menu{transform:translateY(6%) scale(1.04)}.study .bgv.veil video{filter:blur(2.2vw) brightness(.6)}
+.bgv:not(.veil) video.study,.study .bgv.same:not(.veil) video.menu{filter:brightness(.42)}
+.stage:is(.good,.part,.bad) .bgv:not(.veil) video.study,.study:is(.good,.part,.bad) .bgv.same:not(.veil) video.menu{filter:brightness(.75)}
+/* answer feedback: only the background video's hue shifts; the UI stays black and white */
+.good .bgv{filter:hue-rotate(-110deg) saturate(130%)}.part .bgv{filter:hue-rotate(-165deg) saturate(160%)}.bad .bgv{filter:hue-rotate(150deg) saturate(160%)}
+/* light mode: invert everything, then turn the hue half way round so the blue flower stays blue */
+.stage.light{filter:invert(1) hue-rotate(180deg)}
+/* the switch: a circle of the other mode grows from the button (same invert, applied to whatever is behind it) */
+.wipe{position:absolute;inset:0;z-index:100;pointer-events:none;backdrop-filter:invert(1) hue-rotate(180deg);-webkit-backdrop-filter:invert(1) hue-rotate(180deg);transition:clip-path .9s cubic-bezier(.65,0,.35,1)}
+.mono{font-family:'Geist Mono',ui-monospace,monospace;font-size:12.5px;letter-spacing:.02em}.mut{color:var(--mut)}
+/* menu and practice layers: a quick fade out, then the other rises in while the flower sharpens */
+.menuUI{position:absolute;inset:0;box-sizing:border-box;padding:28px var(--pad) 0;display:flex;flex-direction:column;gap:20vh;pointer-events:none;transition:opacity .38s ease .42s,transform .38s cubic-bezier(.2,.8,.2,1) .42s,visibility 0s linear .42s}.menuUI>*{pointer-events:auto}
+.study .menuUI{opacity:0;transform:translateY(12px);visibility:hidden;transition:opacity .24s ease,visibility 0s linear .24s,transform 0s linear .24s}
+/* frosted glass, kept clean: a dark smoky fill, a real blur, a crisp hairline edge and a soft top highlight.
+   No texture or gradients. The blur is the only per-frame cost (4px; small buttons on panels have none). */
+.stage{--frost:rgba(14,14,16,.5);--edge:rgba(255,255,255,.16);--hi:inset 0 1px 0 rgba(255,255,255,.14)}
+.glass{--tint:var(--frost);background:var(--tint);border:1px solid var(--edge);border-radius:20px;box-shadow:var(--hi);backdrop-filter:blur(4px) saturate(130%);-webkit-backdrop-filter:blur(4px) saturate(130%)}
+.tile{display:flex;flex-direction:column;justify-content:space-between;padding:clamp(20px,2.4vw,32px);text-align:left;color:#fafafa;cursor:pointer;transition:background .25s,border-color .25s}.tile:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.28)}.tile:focus-visible,.b:focus-visible{outline:1px solid #fff;outline-offset:3px}
+/* high contrast */
+.stage.hc{--mut:rgba(250,250,250,.88);--line:rgba(255,255,255,.4);--edge:rgba(255,255,255,.6);--frost:rgba(8,8,10,.92);--hi:none}
+.hc .glass{--tint:rgba(8,8,10,.94)!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+.hc .bgv video{filter:brightness(.6)}.hc .bgv.veil video{filter:blur(2.2vw) brightness(.6)}.hc:not(.good,.part,.bad) .bgv:not(.veil) video.study,.hc.study:not(.good,.part,.bad) .bgv.same:not(.veil) video.menu{filter:brightness(.35)}
+.hc .f{border-color:rgba(255,255,255,.75);background:#000}.hc .f::placeholder{color:rgba(250,250,250,.6)}
+.hc .b:not(.p):not(.t){border-color:rgba(255,255,255,.6)}
+.hc .tile:focus-visible,.hc .b:focus-visible,.hc .f:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.hc .swt{background:rgba(255,255,255,.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.7)}.hc .swt.on{background:#fafafa}
+.row{flex-direction:row;align-items:center;gap:16px}.row .arr{margin-left:auto;transition:transform .25s}.row:hover .arr{transform:translateX(4px)}
+.studyUI{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;position:absolute;inset:0;box-sizing:border-box;padding:72px var(--pad) 40px;display:flex;align-items:center;justify-content:center;overflow:hidden;opacity:0;transform:translateY(12px);visibility:hidden;transition:opacity .24s ease,visibility 0s linear .24s,transform 0s linear .24s}
+.studyUI::-webkit-scrollbar{width:8px}.studyUI::-webkit-scrollbar-thumb{background:rgba(255,255,255,.18);border-radius:8px}.studyUI::-webkit-scrollbar-track{background:transparent}
+.prog{position:absolute;top:0;left:0;right:0;height:14px;z-index:4;outline:none}.prog .bar{height:2px;background:rgba(255,255,255,.1)}.prog .bar>div{height:100%;background:#fafafa}
+.prog .pl{position:absolute;top:10px;transform:translateX(-50%);white-space:nowrap;padding:4px 8px;border-radius:6px;background:rgba(14,14,16,.92);border:1px solid var(--edge);font:560 12px var(--ui);opacity:0;pointer-events:none;transition:opacity .15s ease .2s}
+.prog:hover .pl,.prog:focus-visible .pl{opacity:1}
+.backb{position:absolute;top:16px;left:calc(var(--pad) - 10px)}
+.revbar{position:absolute;top:16px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;z-index:4}
+@media (max-width:600px){.revbar{top:56px}}
+.topr{position:absolute;top:16px;right:calc(var(--pad) - 10px);display:flex;align-items:center;gap:2px;z-index:5}
+/* one button that folds a row of tools out of it */
+.fold{position:relative}.fold .row{position:absolute;top:-4px;display:flex;align-items:center;gap:2px;padding:4px;border-radius:14px;visibility:hidden;transition:clip-path .32s cubic-bezier(.2,.8,.2,1),opacity .2s ease,visibility 0s linear .32s;opacity:0}
+.fold.toR .row{left:calc(100% + 6px);clip-path:inset(0 100% 0 0 round 14px)}.fold.toL .row{right:calc(100% + 6px);clip-path:inset(0 0 0 100% round 14px)}
+.fold.open .row{visibility:visible;opacity:1;clip-path:inset(-8px -8px -60px -8px round 14px);transition:clip-path .32s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+.fold .row .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.fold .live{position:absolute;top:8px;right:8px;width:5px;height:5px;border-radius:50%;background:#fafafa;pointer-events:none}
+@media (prefers-reduced-motion:reduce){.fold .row{transition:none!important}}
+
+.tip{position:relative}.tip::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);right:0;white-space:nowrap;padding:4px 8px;border-radius:6px;background:rgba(14,14,16,.92);border:1px solid var(--edge);font:560 12px var(--ui);color:#fafafa;opacity:0;pointer-events:none;transition:opacity .15s ease .25s}.tip:hover::after,.tip:focus-visible::after{opacity:1}
+.qforms{display:flex;flex-wrap:wrap;gap:10px 28px;padding:12px 16px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.qf{display:flex;flex-direction:column;gap:2px}.qff{font-family:'Geist Mono',monospace;font-size:14.5px}.qfs{font-size:11.5px}
+.card{max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:none;margin:auto;box-sizing:border-box;padding:calc(clamp(24px,3vw,40px) * max(var(--fit,1) * var(--fit,1),.5));display:flex;flex-direction:column;gap:calc(22px * var(--fit,1) * var(--fit,1));transition:border-color .4s,box-shadow .4s,width .4s cubic-bezier(.2,.8,.2,1)}
+/* question prose (and its hints): Source Serif 4 at 350, a reading serif that echoes the Cormorant title; formulas stay in Geist Mono */
+.qtext{margin:0;flex:none;font-family:'Source Serif 4',Georgia,serif;font-optical-sizing:auto;font-size:calc(clamp(19px,1.7vw,23px) * var(--qs,1) * var(--fit,1));font-weight:350;line-height:1.5;letter-spacing:0}
+.hintp{margin:0;padding-left:14px;border-left:1px solid rgba(255,255,255,.3);font-family:'Source Serif 4',Georgia,serif;font-optical-sizing:auto;font-weight:350;font-size:15.5px;color:var(--mut)}
+.ans{display:flex;gap:10px;align-items:flex-end}.ans .lbl{gap:6px}/* shared type roles: hd = small headings, cap = mono captions, reading text = the question font */
+.hd{font:600 16px var(--ui);letter-spacing:0}.stage.dys .hd{font-weight:700}
+.cap,.sh{font-size:11.5px;letter-spacing:.06em}
+.err{margin:-10px 0 0;font-size:13.5px;color:#fca5a5}
+/* multiple choice rows */
+.ansmc{display:flex;flex-direction:column;gap:calc(8px * var(--fit,1))}.opt{display:flex!important;align-items:center;gap:14px;width:100%;height:auto!important;min-height:max(44px,calc(52px * var(--fit,1)));padding:calc(10px * var(--fit,1)) 14px!important;justify-content:flex-start!important;text-align:left;border-radius:10px!important;font-size:calc(15.5px * min(var(--qs,1),1.4) * max(var(--fit,1),.85))!important}
+.opt .ml{width:26px;height:26px;border-radius:50%;border:1px solid var(--edge);display:inline-flex;align-items:center;justify-content:center;font-size:12px;flex:none}.opt .mt{flex:1}
+.opt.on{border-color:rgba(255,255,255,.6)!important;background:rgba(255,255,255,.1)!important}.opt.on .ml{background:#fafafa;color:#000;border-color:#fafafa}
+.opt.right{border-color:rgba(74,222,128,.7)!important}.opt.right .ml{background:rgba(74,222,128,.9);color:#000;border-color:transparent}.opt.wrong{border-color:rgba(248,113,113,.7)!important}.b.opt:disabled{opacity:.55;cursor:default}.b.opt.right:disabled,.b.opt.wrong:disabled{opacity:1}
+/* multi-part */
+.ansmulti{display:flex;flex-direction:column;gap:18px}.part{display:flex;flex-direction:column;gap:10px}.ptl{font-size:calc(17px * min(var(--qs,1),1.5))}.ans2{display:flex;gap:10px;align-items:flex-end}.ans2 .lbl{gap:6px}
+.pmark{font-size:13px;padding-bottom:14px}.pmark.ok{color:#86efac}.pmark.no{color:#fca5a5}
+/* written + after-marking panels */
+.answ{display:flex;flex-direction:column;gap:6px}.ta{height:auto!important;min-height:96px;padding:12px 14px!important;resize:vertical;font-size:16px!important;line-height:1.5;width:100%;box-sizing:border-box}
+.f[readonly]{opacity:.8}.acts.done{flex-wrap:wrap}.b:not(.p):not(.t).on{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.32)}
+.after{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:12px;background:rgba(0,0,0,.22);border:1px solid var(--line)}.after.rub{flex:none!important;overflow:visible!important}.rubl{display:flex;flex-direction:column;gap:6px}.rubl .opt{min-height:44px!important;padding:6px 12px!important;font-size:15px}.rubl .ml{border-radius:7px!important;width:22px!important;height:22px!important}.after{min-height:64px;flex:0 1 auto;flex-shrink:1;overflow:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}.qcol{min-height:0}.navg{margin-left:auto;display:flex;align-items:center;gap:8px}
+.acts .b{white-space:nowrap}
+@media (max-width:600px){.acts.hasprev{flex-wrap:wrap}.acts.hasprev .navg{flex-basis:100%;margin-left:0;justify-content:space-between}.done .fb{flex-basis:100%}.done .navg{flex-basis:100%;margin-left:0}.done .navg .b.p{flex:1;justify-content:center}.navg .b.t.prevb{border-color:var(--line);min-height:44px}}.card:not(.beside) .qcol,.card .acts{flex-shrink:0}.card.beside .qcol{overflow-y:auto;scrollbar-width:none}
+
+.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:calc(15.5px * min(var(--qs,1),1.5))}
+.rd,.opt .mt,.ptl,.steps,.ma,.ta{font-family:'Source Serif 4',Georgia,serif!important;font-optical-sizing:auto;font-weight:350!important}.dys .rd,.dys .opt .mt,.dys .ptl,.dys .steps,.dys .ma,.dys .ta{font-family:var(--ui)!important;font-weight:400!important}
+.final{margin:0;font-family:'Geist Mono',monospace;font-size:14.5px}.anote{margin:0;font-size:13.5px;color:var(--mut)}.anote .em{color:#fafafa;font-weight:560}
+.gowrap{align-self:center;display:flex;flex-direction:column;align-items:center;gap:10px}.gowrap .b.t{color:var(--mut)}
+@media (max-width:600px){.gowrap .b.t{min-height:44px;padding:0 16px}}
+.savecode{font:500 clamp(17px,2.4vw,22px) 'Geist Mono',monospace;letter-spacing:.08em;text-align:center;padding:16px 10px;border-radius:12px;background:rgba(0,0,0,.42);border:1px solid var(--line);user-select:all;word-break:break-word}
+.saverow{display:flex;align-items:center;gap:16px}.qrcap{white-space:normal;max-width:150px;line-height:1.4}
+@media (max-width:600px){.qr{width:112px;height:112px}.saverow{gap:12px}}.qr{width:132px;height:132px;border-radius:8px;flex:none}.savebtns{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.stage.light .qr{filter:invert(1) hue-rotate(180deg)}
+.codein{width:100%!important;letter-spacing:.08em;text-transform:uppercase}.codein[aria-invalid="true"]{border-color:rgba(248,113,113,.7)}
+.sheet .err{margin:-4px 0 0}.arow{display:flex;gap:8px;align-items:center}.amsg{margin:0;font-size:14px}
+.msg{display:flex;flex-direction:column;gap:6px}.mq{margin:0;padding-left:14px;border-left:1px solid rgba(255,255,255,.3);color:var(--mut);font-size:14.5px}.ma{margin:0;max-width:92%}.f[aria-invalid="true"]{border-color:rgba(248,113,113,.75)}
+/* writing area: faint four-point sparkles in a staggered grid (static tile) */
+.padarea{background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'><g fill='none' stroke='%23fff' stroke-opacity='.17' stroke-width='1.2' stroke-linejoin='round'><path transform='translate%2814 14%29' d='M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z'/><path transform='translate%2842 42%29' d='M0 -5Q0.8 -0.8 5 0Q0.8 0.8 0 5Q-0.8 0.8 -5 0Q-0.8 -0.8 0 -5Z'/></g></svg>") 0 0/56px 56px repeat;border-radius:0 0 13px 13px}
+.padbox{border:1px solid var(--line);border-radius:14px;display:flex;flex-direction:column;min-height:150px;flex-shrink:1}
+.padarea{position:relative;flex:1;height:min(220px,30vh);min-height:110px}
+/* layout: below = one column (question, pad, buttons); beside = question column left, pad right */
+.qcol{display:flex;flex-direction:column;gap:calc(22px * var(--fit,1) * var(--fit,1));min-width:0}.card:not(.beside) .qcol{display:contents}.card:not(.beside) .padbox{order:1}.card:not(.beside) .after{order:2}.card:not(.beside) .acts{order:3}
+/* writing: the card takes the whole screen and the pad takes all the room that is left */
+.card.writing{width:min(1400px,100%)!important;height:100%;align-self:stretch}.card.writing .padbox{flex:1}.card.writing .padarea{height:auto;min-height:100px}
+.card.beside{flex-direction:row;align-items:stretch;gap:clamp(24px,3vw,40px)}.card.beside .qcol{flex:0 1 min(460px,42%)}.card.beside .padbox{flex:1}
+/* question size: --qs scales the reading content (question, formulas, hints) */
+.qforms{align-items:flex-start;flex-wrap:nowrap!important}.qfl{display:flex;flex-wrap:wrap;gap:10px 28px;flex:1;min-width:0}.qfh{margin:-8px -10px -8px auto;flex:none}.qfshow{align-self:flex-start;padding:0 10px!important;margin-left:-10px;gap:8px}
+.card .qforms .qff{font-size:calc(14.5px * min(var(--qs,1),1.4) * max(var(--fit,1),.8))}.card .qforms .qfs{font-size:calc(11.5px * min(var(--qs,1),1.3))}.card .hintp{font-size:calc(15.5px * min(var(--qs,1),1.5) * max(var(--fit,1),.8))}
+/* dyslexia-friendly reading font */
+.dys .qtext,.dys .hintp{font-family:'Atkinson Hyperlegible',Verdana,sans-serif!important;font-weight:400!important;letter-spacing:.01em;line-height:1.6}
+/* settings controls */
+/* flower choice: a small picture of practice with each one; pointing at it plays how it gets there from the menu */
+.flw .b{height:auto!important;flex-direction:column;gap:8px;padding:6px 6px 8px!important}.flw.off,.sh.off{display:none!important}
+.fp{position:relative;display:block;width:100%;aspect-ratio:16/10;border-radius:7px;overflow:hidden;background:#000;border:1px solid var(--line)}.flw .b.on .fp{border-color:#fafafa}
+.fp i{position:absolute;inset:0;background:url(media/menu.jpg) center/cover}.fp i.sv{background-image:url(media/study.jpg);filter:brightness(.6)}.fp.sm i{transform:translateY(6%) scale(1.04);filter:brightness(.6)}
+.fp u{position:absolute;left:26%;top:22%;width:48%;height:56%;box-sizing:border-box;border-radius:4px;background:rgba(30,30,34,.62);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(1.5px);-webkit-backdrop-filter:blur(1.5px)}
+.flw .b:hover .sv,.flw .b:focus-visible .sv{animation:fpin 2.6s ease both}.flw .b:hover .mv,.flw .b:focus-visible .mv{animation:fpout 2.6s ease both}.flw .b:hover .fp.sm i,.flw .b:focus-visible .fp.sm i{animation:fpdim 2.6s ease both}.flw .b:hover u,.flw .b:focus-visible u{animation:fpcard 2.6s ease both}
+@keyframes fpout{0%,25%{filter:none}42%,100%{filter:blur(5px)}}@keyframes fpin{0%,36%{opacity:0;filter:blur(5px)}46%{opacity:1;filter:blur(5px)}64%,100%{opacity:1;filter:brightness(.6)}}
+@keyframes fpdim{0%,25%{transform:none;filter:none}45%,100%{transform:translateY(6%) scale(1.04);filter:brightness(.6)}}@keyframes fpcard{0%,45%{opacity:0}62%,100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.fp i,.fp u{animation:none!important}.bgv video{transition:none!important}}
+.sh{padding:12px 10px 2px}.szrow{display:flex;align-items:center;gap:10px;padding:4px 10px}.rng{flex:1;accent-color:#fafafa;height:28px}.rng:disabled{opacity:.35}.szv{min-width:44px;text-align:right}
+/* size preview: a sample of the question at the chosen size, shown only while the slider is moving */
+.szpv{margin:0 10px;border-radius:10px;background:#000;border:1px solid var(--line);max-height:0;opacity:0;overflow:hidden;padding:0 12px;transition:max-height .28s cubic-bezier(.2,.8,.2,1),opacity .2s ease,padding .28s cubic-bezier(.2,.8,.2,1),margin .28s}
+.szpv:not(.on){border-color:transparent}.szpv.on{max-height:220px;opacity:1;padding:10px 12px;margin:6px 10px 4px}.szpv p{margin:0;line-height:1.45;color:#fafafa}
+.seg3{grid-template-columns:1fr 1fr 1fr!important}
+.dd>*{flex-shrink:0}.grp{padding:14px 10px 0;border-top:1px solid var(--line);margin-top:8px}
+.ctitle{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}.csub{margin:0;font-size:12px;letter-spacing:.12em;text-align:center}
+/* sheets over the menu (setup, progress): same motion as the dropdowns, over a dim scrim */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility 0s linear .2s;z-index:10}.scrim.open{opacity:1;visibility:visible;transition:opacity .2s ease}
+.sheet{position:absolute;left:50%;top:50%;z-index:11;width:min(520px,calc(100% - 32px));max-height:calc(100% - 96px);overflow:auto;box-sizing:border-box;padding:20px;border-radius:20px;--tint:rgba(14,14,16,.7);display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent;opacity:0;visibility:hidden;transform:translate(-50%,calc(-50% + 10px)) scale(.97);transition:opacity .18s ease,transform .26s cubic-bezier(.2,.8,.2,1),visibility 0s linear .26s}
+.sheet.open{opacity:1;visibility:visible;transform:translate(-50%,-50%);transition:opacity .18s ease,transform .26s cubic-bezier(.2,.8,.2,1)}.sheet.wide{width:min(640px,calc(100% - 32px))}
+.shd{display:flex;align-items:center;gap:8px}.shd h2{margin:0}.shd>.b{margin-left:auto}.shd .mono+.b{margin-left:0}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px}.chip{justify-content:flex-start!important;padding:0 12px!important}.chip::before{content:"";width:14px;flex:none;margin-right:8px;text-align:center;font-size:12px}.chip.on::before{content:"✓"}
+.sheet .b.t.sw{color:#fafafa}.sheet .b.t.sw:hover{background:rgba(255,255,255,.06)}
+.pm{display:flex;flex-direction:column;gap:8px;padding:14px 16px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid var(--line)}.pmh{display:flex;justify-content:space-between;font-size:15px}
+.pbar{height:2px;background:rgba(255,255,255,.1);overflow:hidden}.pbar>div{height:100%;background:#fafafa}.pbar.sm{flex:1;min-width:60px}
+.prow{display:flex;align-items:center;gap:12px}.prn{flex:0 1 220px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.sheet,.sheet.open,.scrim{transition:opacity .12s linear!important}.sheet,.sheet.open{transform:translate(-50%,-50%)!important}}.sw{justify-content:flex-start!important;height:auto!important;min-height:48px;padding:6px 12px!important;text-align:left}.swl{display:flex;flex-direction:column;line-height:1.3;white-space:nowrap}.swl small{font-size:11.5px;font-weight:400}.swt{margin-left:auto;width:34px;height:20px;border-radius:999px;background:rgba(255,255,255,.14);position:relative;transition:background .2s;flex:none}.swt i{position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fafafa;transition:transform .2s}.swt.on{background:#fafafa}.swt.on i{transform:translateX(14px);background:#000}
+.pset{top:52px;right:0;min-width:280px;max-height:calc(100vh - 100px);overflow:auto}.setdd{max-height:calc(100vh - 90px);overflow:auto}
+.acts{display:flex;gap:8px;align-items:center}.fb{font-size:14px}.dd.up{top:auto;bottom:52px}.dd .b.t:disabled{opacity:.35}
+.good .card{border-color:rgba(74,222,128,.6);box-shadow:var(--hi),0 0 0 1px rgba(74,222,128,.22)}.part .card{border-color:rgba(251,191,36,.6);box-shadow:var(--hi),0 0 0 1px rgba(251,191,36,.22)}.bad .card{border-color:rgba(248,113,113,.6);box-shadow:var(--hi),0 0 0 1px rgba(248,113,113,.22)}
+.drawer{position:absolute;top:16px;right:16px;bottom:16px;width:min(340px,calc(100% - 32px));box-sizing:border-box;padding:20px 20px 24px;display:flex;flex-direction:column;gap:18px;overflow:auto;z-index:6;--tint:rgba(14,14,16,.7);transform:translateX(calc(100% + 32px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s linear .35s}
+.drawer.on{transform:none;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.fe{display:flex;flex-direction:column;gap:4px}.fe span:not(.mono){font-family:'Geist Mono',monospace;font-size:14px}.fe .mono{font-size:12.5px}
+@media (max-width:600px){.mtop .dd.setdd{position:fixed;top:auto;left:12px;right:12px;bottom:12px;min-width:0;border-radius:18px;padding:10px;--tint:rgba(14,14,16,.82);box-shadow:var(--hi),0 -12px 40px rgba(0,0,0,.6);transform-origin:bottom center;transform:translateY(24px)}.mtop .dd.setdd.open{transform:none}.setdd .seg .b{height:44px}}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:2px 4px 4px}.seg .b{padding:0 8px}.dd.r{min-width:250px}.pv{position:relative;margin:6px 10px 0;aspect-ratio:16/10;border-radius:8px;background:#000;border:1px solid var(--line);overflow:hidden}.pvcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;padding:5% 4%;display:flex;flex-direction:column;gap:5px;border-radius:5px;background:rgba(40,40,44,.9);border:1px solid rgba(255,255,255,.22);transition:width .35s cubic-bezier(.2,.8,.2,1)}.pvcard i{display:block;height:3px;border-radius:2px;background:rgba(255,255,255,.55)}.pvcard b{display:block;width:30%;height:6px;margin-top:4px;border-radius:2px;background:#fafafa}.pvcap{padding:6px 10px 2px}.b.ic.on{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.32)}
+.study .studyUI{opacity:1;transform:none;visibility:visible;transition:opacity .38s ease .42s,transform .38s cubic-bezier(.2,.8,.2,1) .42s,visibility 0s linear .42s,padding-right .35s cubic-bezier(.2,.8,.2,1)}
+/* formula sheet open on a wide screen: the card moves over so nothing sits under the drawer, and the tools move with it */
+@media (min-width:1100px){.studyUI.sheetopen{padding-right:calc(340px + 48px)}.studyUI.sheetopen .topr{right:calc(340px + 40px)}}
+.topr{transition:right .35s cubic-bezier(.2,.8,.2,1)}
+.b{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 16px;border-radius:10px;font:560 13.5px var(--ui);color:#fafafa;cursor:pointer;background:transparent;border:1px solid var(--line);transition:background .2s,border-color .2s}.b:hover{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.25)}
+.b:not(.p):not(.t){background:rgba(255,255,255,.05);border-color:var(--edge);box-shadow:var(--hi)}.b:not(.p):not(.t):hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.26)}.b.glass:not(.p){background:var(--tint)}.b.p{background:#fafafa;color:#000;border-color:#fafafa}.b.p:hover{background:#fff}.b.t{border-color:transparent;padding:0 10px;color:var(--mut)}.b.t:hover{color:#fafafa;background:transparent}.b.sm{height:44px;padding:0 12px;font-size:12.5px}.b.t.on{color:#fafafa;background:rgba(255,255,255,.08)}.b:disabled{opacity:.35;cursor:default}
+/* answer boxes: a darker inset well with a clear edge; sized to the expected answer, growing as you type past it */
+.f{flex:none;max-width:100%;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.3);border-radius:10px;box-shadow:inset 0 1px 3px rgba(0,0,0,.5);color:#fafafa;height:48px;padding:0 14px;box-sizing:border-box;font:400 16px 'Geist Mono',monospace;transition:width .15s ease,border-color .2s,box-shadow .2s}.f::placeholder{color:rgba(250,250,250,.45)}.f:hover{border-color:rgba(255,255,255,.42)}.f:focus-visible{outline:none;border-color:#fff;box-shadow:inset 0 1px 3px rgba(0,0,0,.5),0 0 0 3px rgba(255,255,255,.16)}
+.lbl{display:flex;flex-direction:column;gap:8px}
+.toast{position:absolute;left:50%;bottom:28px;transform:translate(-50%,12px);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;padding:10px 16px;border-radius:12px}.toast.on{opacity:1;transform:translate(-50%,0)}.toast{display:flex;align-items:center;gap:12px;white-space:nowrap}.toast.act{pointer-events:auto;padding:6px 6px 6px 16px}
+@media (max-width:600px){.toast{white-space:normal;width:calc(100% - 32px);box-sizing:border-box}}
+.nudge{position:absolute;left:50%;top:10px;z-index:9;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 16px;border-radius:14px;font-size:13.5px;white-space:nowrap;transform:translate(-50%,-12px);opacity:0;visibility:hidden;transition:opacity .3s,transform .3s,visibility 0s linear .3s}.nudge .b{white-space:nowrap}.nudge.low{top:52px}
+.nudge.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .3s,transform .3s}
+@media (max-width:600px){.nudge,.nudge.low{top:auto;bottom:16px;white-space:normal;width:calc(100% - 32px);box-sizing:border-box;transform:translate(-50%,12px)}.nudge.on{transform:translate(-50%,0)}}
+.mtop{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:start;gap:16px}
+.cname{margin-top:.14em!important}/* the course name is the one dramatic element: a movie-poster title in Cormorant Garamond; everything else stays calm Geist */
+.cname{margin:0;text-align:center;font-family:'Cormorant Garamond',Garamond,'Times New Roman',serif;font-weight:600;font-size:clamp(38px,4.8vw,68px);letter-spacing:.04em;text-transform:uppercase;line-height:1;text-wrap:balance}.pop{position:relative}.b.ic{width:44px;padding:0}.dd{position:absolute;top:52px;left:0;z-index:5;display:flex;flex-direction:column;align-items:stretch;min-width:190px;padding:6px;border-radius:14px;--tint:rgba(14,14,16,.62)}
+/* every dropdown grows out of its button: a short fade + lift + scale from the corner it hangs from; closing reverses it */
+.dd{transform-origin:top left;opacity:0;visibility:hidden;pointer-events:none;transform:translateY(-6px) scale(.96);transition:opacity .16s ease,transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s linear .22s}
+.dd{scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}.dd.r{transform-origin:top right}.dd.open{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .18s ease,transform .26s cubic-bezier(.2,.8,.2,1)}
+.dd.open>*{animation:ddin .3s cubic-bezier(.2,.8,.2,1) both}.dd.open>*:nth-child(2){animation-delay:.02s}.dd.open>*:nth-child(3){animation-delay:.04s}.dd.open>*:nth-child(4){animation-delay:.06s}.dd.open>*:nth-child(n+5){animation-delay:.08s}
+@keyframes ddin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.dd,.dd.open{transition:opacity .12s linear!important;transform:none!important}.dd.open>*{animation:none!important}}.dd.r{left:auto;right:0}.dd .b.t{justify-content:flex-start;color:#fafafa;padding:0 12px}
+/* the mode button is a preview of the other mode: white with black text on dark. In light mode the page invert turns it black with white text. */
+.dd .b.t.modeb{background:#fafafa;color:#000;margin:2px 4px 4px;border-radius:10px}.dd .b.t.modeb:hover{background:#fff;color:#000}.dd .b.t:hover{background:rgba(255,255,255,.07)}.menuUI .go{align-self:center;height:52px;padding:0 44px;font-size:15px}
+@media (max-width:420px){.mnav{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:960px){.menuUI nav{grid-template-columns:1fr!important;grid-template-rows:auto!important}.menuUI nav .go{grid-row:auto!important}}
+@media (prefers-reduced-motion:reduce){.menuUI,.studyUI,.tile,.b,.bgv{transition:none!important}}
